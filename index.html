@@ -1004,7 +1004,7 @@ async function doLogout(){
 // mapas/planos/ vía GitHub y se agrega una línea en mapas/planos/manifest.json.
 async function loadManifestPlans(){
   try{
-    const r = await fetch('mapas/planos/manifest.json');
+    const r = await fetch('mapas/planos/manifest.json',{cache:'no-cache'});
     if(!r.ok) return;
     const manifest = await r.json();
     Object.keys(manifest).forEach(code=>{
@@ -1488,17 +1488,39 @@ async function getFloorUrl(floor){
   }
   return 'mapas/planos/'+floor.file.replace(/ /g,'%20');
 }
+// Descarga y lee el DXF de un piso. Si la descarga falla (corte de red,
+// timeout), reintenta una vez antes de dar error.
+async function loadFloorDXF(floor){
+  const url=await getFloorUrl(floor);
+  if(!url) throw new Error('el plano no tiene archivo asociado');
+  let resp,lastErr;
+  for(let intento=0;intento<2;intento++){
+    try{resp=await fetch(url,{cache:'no-cache'});if(resp.ok) break;lastErr=new Error('HTTP '+resp.status);if(resp.status===404) break;}
+    catch(e){lastErr=e;}
+    await new Promise(r=>setTimeout(r,800));
+  }
+  if(!resp||!resp.ok) throw lastErr||new Error('sin respuesta');
+  const text=await resp.text();
+  if(!/SECTION/.test(text.slice(0,2000))) throw new Error('el archivo no es un DXF válido');
+  const d=parseDXF(text,{fielAlCad:!!floor.fielAlCad});
+  if(!d||!d.bbox||(!d.lines.length&&!d.polys.length)) throw new Error('el DXF no tiene líneas para dibujar');
+  return d;
+}
+function floorLoadError(floor,e){
+  console.error('Error cargando plano',floor,e);
+  const why=e&&e.message?e.message:String(e);
+  const hint=/HTTP 404/.test(why)?'El archivo no está publicado todavía.':/fetch|network|red|respuesta/i.test(why)?'Revisá la conexión y probá de nuevo.':'Avisá a un administrador.';
+  return `No se pudo abrir “${floor.name}” (${why}). ${hint}`;
+}
+
 async function enterFloor(floor){
   document.getElementById('floorSelBg').style.display='none';
   const btn=document.getElementById('enterBtn');
   btn.disabled=true;btn.textContent='Cargando plano…';
   try{
-    const url=await getFloorUrl(floor);
-    const resp=await fetch(url);
-    if(!resp.ok) throw new Error('HTTP '+resp.status);
-    DXF=parseDXF(await resp.text(),{fielAlCad:!!floor.fielAlCad});
+    DXF=await loadFloorDXF(floor);
   }catch(e){
-    toast('No se pudo cargar el plano ('+e.message+'). Revisá la conexión y probá de nuevo.','error');
+    toast(floorLoadError(floor,e),'error');
     btn.disabled=false;btn.textContent=`Abrir ${currentSuc.name} →`;
     document.getElementById('floorSelBg').style.display='flex';
     return;
@@ -1527,11 +1549,8 @@ async function switchFloor(floorId){
   const floor=MULTI_FLOOR[currentSuc.code].find(f=>f.id===floorId);
   if(!floor) return;
   try{
-    const url=await getFloorUrl(floor);
-    const resp=await fetch(url);
-    if(!resp.ok) throw new Error('HTTP '+resp.status);
-    DXF=parseDXF(await resp.text(),{fielAlCad:!!floor.fielAlCad});
-  }catch(e){toast('No se pudo cargar el plano ('+e.message+'). Revisá la conexión y probá de nuevo.','error');return;}
+    DXF=await loadFloorDXF(floor);
+  }catch(e){toast(floorLoadError(floor,e),'error');return;}
   currentFloor=floor;
   document.getElementById('headerMid').innerHTML=`<button type="button" class="crumb" onclick="goBack()">Sucursales</button><span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-cur">${escHtml(currentSuc.name)}</span>${(MULTI_FLOOR[currentSuc.code]||[]).length>1?'':`<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-floor">${escHtml(floor.name)}</span>`}`;
   areas=[];colIdx=0;selectedArea=null;curPts=[];canvas._snapPt=null;
