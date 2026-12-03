@@ -52,3 +52,10 @@ PROPUESTA 11 NOV 2026, en metros, sin textos, cotas ni mobiliario. Los dibujos
 de planta alta (oficinas, entrepiso y oficina junto a Control) quedan donde
 están dibujados en el CAD; la garita de Tráfico, que es igual en PB y PA, se
 copió a la planta alta.
+
+RDI (Sarandí): RDI/Layout_Oct26.dxf sale de "Layout RDI Oct 26 (3).dxf" (el
+original sigue en esta carpeta). Se dejaron solo líneas y polilíneas en metros:
+se sacaron textos, cotas, rellenos (HATCH), mobiliario, equipamiento, autos,
+personas y el marco de la lámina; los bloques (racks, estanterías) se
+desarmaron en líneas. $EXTMIN/$EXTMAX se recalcularon porque los del original
+no correspondían al dibujo y el plano se veía chico y corrido.
