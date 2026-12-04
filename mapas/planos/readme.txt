@@ -59,3 +59,9 @@ se sacaron textos, cotas, rellenos (HATCH), mobiliario, equipamiento, autos,
 personas y el marco de la lámina; los bloques (racks, estanterías) se
 desarmaron en líneas. $EXTMIN/$EXTMAX se recalcularon porque los del original
 no correspondían al dibujo y el plano se veía chico y corrido.
+
+RGL (Río Gallegos): RGL/Planta.dxf sale de "RGL (2).dxf" (el original sigue en
+esta carpeta), lámina de instalación eléctrica de 2021. Se dejaron muros,
+medianeras, mobiliario, pallets, balanza y proyecciones. Se sacaron los
+cerámicos del piso (eran el 80 % del archivo), la instalación eléctrica,
+matafuegos, cotas, textos, el rótulo y el marco de la lámina.

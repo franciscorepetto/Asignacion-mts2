@@ -114,5 +114,8 @@
   ],
   "RDI": [
     { "id": "LAYOUT", "name": "Layout Oct 26", "file": "RDI/Layout_Oct26.dxf", "piso": "GENERAL" }
+  ],
+  "RGL": [
+    { "id": "PB", "name": "Planta Baja", "file": "RGL/Planta.dxf", "piso": "PB" }
   ]
 }
