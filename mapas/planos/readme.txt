@@ -65,3 +65,12 @@ esta carpeta), lámina de instalación eléctrica de 2021. Se dejaron muros,
 medianeras, mobiliario, pallets, balanza y proyecciones. Se sacaron los
 cerámicos del piso (eran el 80 % del archivo), la instalación eléctrica,
 matafuegos, cotas, textos, el rótulo y el marco de la lámina.
+
+EES (Esteban Echeverría): EES/Layout_XD.dxf sale de "Layout XD Echeverria.dxf"
+(el original y su .dwg siguen en esta carpeta). El original trae el predio
+completo (~600 × 390 m). Se dejó con detalle solo el sector OCASA (nave de
+arriba, del muro divisorio hacia la derecha, con los docks): equipamiento
+OCASA, Inhub / Armado HU / Pallets de Mercado Libre, MeLi AIR, muros y docks.
+Del resto del predio quedan solo muros, cerramientos, cerco y contorno. Se
+sacaron textos, cotas, vehículos, motos, estacionamientos, instalaciones,
+pluviales, defensas, veredas, sombreados y el marco de la lámina.
