@@ -117,5 +117,8 @@
   ],
   "RGL": [
     { "id": "PB", "name": "Planta Baja", "file": "RGL/Planta.dxf", "piso": "PB" }
+  ],
+  "EES": [
+    { "id": "LAYOUT", "name": "Layout XD", "file": "EES/Layout_XD.dxf", "piso": "GENERAL" }
   ]
 }
