@@ -119,6 +119,10 @@ header{display:flex;align-items:center;gap:14px;padding:0 20px 0 22px;height:64p
 .choice{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:12px;padding:32px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-1);transition:border-color .15s,box-shadow .2s,transform .2s var(--ease);min-height:270px}
 .choice:hover{border-color:var(--brand-line);box-shadow:var(--sh-2);transform:translateY(-2px)}
 .choice:active{transform:translateY(0)}
+.choice:disabled{cursor:not-allowed;opacity:.6;box-shadow:none}
+.choice:disabled:hover{border-color:var(--line);transform:none}
+.choice:disabled .choice-ico{background:var(--surface2);color:var(--text3)}
+.choice:disabled .choice-go{color:var(--text3)}
 .choice-ico{width:56px;height:56px;border-radius:14px;background:var(--brand-soft);color:var(--brand-strong);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .choice-ico svg{width:28px;height:28px}
 .choice-title{font-size:clamp(18px,1.35vw,23px);font-weight:620;letter-spacing:-.01em}
@@ -477,12 +481,12 @@ body.modo-layout .tbtn.layout-only{display:flex}
         <span class="choice-desc">Dibujá áreas sobre el plano, asignales actividades y porcentajes, y exportá la tabla BASE.</span>
         <span class="choice-go">Empezar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </button>
-      <button class="choice" type="button" onclick="selectModo('layout')">
-        <span class="tag warn">En construcción</span>
+      <button class="choice" type="button" disabled aria-disabled="true" title="Próximamente">
+        <span class="tag">Próximamente</span>
         <span class="choice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg></span>
         <span class="choice-title">Anotaciones de layout</span>
         <span class="choice-desc">Marcá pasillos, alturas, espacios cedidos con sus posiciones y zonas especiales.</span>
-        <span class="choice-go">Empezar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="choice-go">Próximamente</span>
       </button>
     </div>
   </div>
@@ -867,7 +871,12 @@ async function initAuth(){
 // no muestre de entrada todas las herramientas juntas.
 let MODO='costeo';
 let dataReadyPromise=null;
+// "Anotaciones de layout" está bloqueado (se muestra como "Próximamente").
+// Para habilitarlo: poner esto en true y volver a poner onclick="selectModo('layout')"
+// en su tarjeta (sin "disabled").
+const LAYOUT_HABILITADO=false;
 async function selectModo(modo){
+  if(modo==='layout'&&!LAYOUT_HABILITADO) return;
   MODO=modo;
   document.body.classList.toggle('modo-layout', modo==='layout');
   document.getElementById('modoSplash').style.display='none';
@@ -1263,7 +1272,6 @@ const SUCURSALES=[
   {code:'NQN',name:'Neuquén',available:true},
   {code:'MVA',name:'Malvinas Argentinas (Otto)',available:true},
   {code:'PRA',name:'Paraná',available:true},
-  {code:'PIL',name:'Pilar',available:true},
   {code:'PLO',name:'Plaza Logística',available:true},
   {code:'PSS',name:'Posadas',available:true},
   {code:'RAF',name:'Rafaela',available:true},
