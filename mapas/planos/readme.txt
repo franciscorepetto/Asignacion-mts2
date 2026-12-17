@@ -74,3 +74,22 @@ OCASA, Inhub / Armado HU / Pallets de Mercado Libre, MeLi AIR, muros y docks.
 Del resto del predio quedan solo muros, cerramientos, cerco y contorno. Se
 sacaron textos, cotas, vehículos, motos, estacionamientos, instalaciones,
 pluviales, defensas, veredas, sombreados y el marco de la lámina.
+
+MDZ (Mendoza, nave nueva): MDZ/Planta.dxf sale de "Mendoza.dxf" (el original
+sigue en esta carpeta). La nave entera mide ~102 × 52 m, pero OCASA ocupa solo
+el sector de abajo a la izquierda (Carga y Descarga, Despacho, jaula y
+oficinas): 75,0 × 26,0 m = 1.950 m², del muro izquierdo al límite de la zona
+rayada y del muro inferior a la línea de Warehouse / Clasificación. Lo rayado
+en rojo en la captura de Ingeniería (Warehouse, Clasificación y la franja de la
+derecha) no es de OCASA.
+Ese sector queda con detalle: muros, columnas, tabiques, oficinas, puertas,
+jaula, peatonales y la rampa de acceso. Del resto de la nave quedan solo los
+muros y las delimitaciones, en la capa "REFERENCIA" (gris claro, como guía).
+Se sacaron textos, cotas, rellenos, marcas de nivel, mobiliario, vehículos y
+racks. De las puertas quedan la hoja y el arco: los herrajes (decenas de líneas
+y arcos de milímetros por puerta) concentraban tantos puntos en las oficinas
+que el filtro de elementos sueltos de la app descartaba el resto del sector. $EXTMIN/$EXTMAX encuadran solo el sector OCASA, para que la app abra con
+zoom ahí y no sobre la nave completa.
+Los planos de la nave vieja ("Mendoza Planta Baja Limpio.dxf" y "Mendoza
+Entrepiso Limpio.dxf") siguen en esta carpeta pero ya no están en
+manifest.json: esa nave dejó de usarse.
