@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -565,7 +564,7 @@ body.modo-layout .tbtn.layout-only{display:flex}
         </div>
         <button class="btn btn-primary btn-block" type="button" onclick="exportXLSX()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          Exportar tabla BASE (.xlsx)
+          Exportar Excel: tabla BASE + planos
         </button>
         <div class="btn-row">
           <button class="btn btn-secondary btn-sm" type="button" onclick="guardarTrabajo()" title="Guarda todas las áreas de todos los pisos para abrirlas después">Guardar .json</button>
@@ -2227,115 +2226,230 @@ function getFamilia(actName){
   if(!currentSuc){ toast('No hay sucursal seleccionada.','error'); return false; }
   return true;
 }
-function exportSVG(){
-  if(!checkBeforeExport()) return;
+// ── Exportaciones: plano .svg y Excel ──────────────────────────────────────
+// Cada área con actividades recibe un código (A1, A2…) numerado en orden a lo
+// largo de todos los pisos. Es el mismo código en la tabla BASE, en las hojas
+// de plano del Excel y en el .svg, para poder cruzar el plano con la tabla.
+// En el plano va solo el código (los nombres largos no entran en el polígono);
+// la descripción está en la tabla.
+const DXF_CACHE={};
+async function loadFloorDXF(floor){
+  if(currentFloor&&floor.id===currentFloor.id&&DXF) return DXF;
+  const key=(currentSuc?currentSuc.code:'')+'|'+floor.id;
+  if(DXF_CACHE[key]) return DXF_CACHE[key];
+  const url=await getFloorUrl(floor);
+  const resp=await fetch(url);
+  if(!resp.ok) throw new Error('HTTP '+resp.status);
+  const d=parseDXF(await resp.text(),{fielAlCad:!!floor.fielAlCad});
+  DXF_CACHE[key]=d;
+  return d;
+}
+// Junta las áreas de todos los pisos, cada piso con su propio plano.
+// Devuelve [{floor, dxf, items:[{a, code, gi}]}] o null si algo falla.
+async function collectExportData(){
   saveAreas();
-  const floors=currentSuc?MULTI_FLOOR[currentSuc.code]:null;
-  let exportAreas=[];
-  if(floors){
-    floors.forEach(f=>{try{const saved=localStorage.getItem(`areas_${currentSuc.code}_${f.id}`);if(saved)exportAreas.push(...JSON.parse(saved));}catch(e){}});
-  }else{exportAreas=[...areas];}
-  if(!exportAreas.length){toast('No hay áreas para exportar todavía.','info');return;}
-
-  const W=1200,H=760,PANEL=330,PAD=30;
-  const mapX=PANEL,mapW=W-PANEL,mapH=H;
-  const bb=DXF.bbox;
+  const floors=(currentSuc&&MULTI_FLOOR[currentSuc.code])||null;
+  const out=[];
+  if(floors&&floors.length){
+    floors.forEach(f=>{
+      let fa=[];
+      if(currentFloor&&f.id===currentFloor.id) fa=areas;
+      else{try{const s=localStorage.getItem(`areas_${currentSuc.code}_${f.id}`);if(s)fa=JSON.parse(s);}catch(e){}}
+      if(fa.length) out.push({floor:f,dxf:null,areas:fa});
+    });
+  }else if(areas.length){
+    out.push({floor:currentFloor||{id:'',name:'Plano'},dxf:DXF,areas});
+  }
+  let n=0,gi=0;
+  out.forEach(fd=>{
+    fd.items=fd.areas.map(a=>({a,code:(a.activities&&a.activities.length)?'A'+(++n):'',gi:gi++}));
+    delete fd.areas;
+  });
+  try{
+    for(const fd of out){if(!fd.dxf) fd.dxf=await loadFloorDXF(fd.floor);}
+  }catch(e){
+    toast('No se pudo cargar el plano de uno de los pisos ('+e.message+'). Revisá la conexión y probá de nuevo.','error');
+    return null;
+  }
+  return out;
+}
+// Punto donde va el código: el centroide del polígono si cae adentro; si no
+// (formas en L o en U), el medio del tramo interior más ancho.
+function labelPoint(pts){
+  const n=pts.length;
+  let A=0,cx=0,cy=0;
+  for(let i=0;i<n;i++){const[x0,y0]=pts[i],[x1,y1]=pts[(i+1)%n];const c=x0*y1-x1*y0;A+=c;cx+=(x0+x1)*c;cy+=(y0+y1)*c;}
+  if(Math.abs(A)>1e-12){cx/=3*A;cy/=3*A;if(pip([cx,cy],pts)) return [cx,cy];}
+  const ys=pts.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys);
+  let best=null,bw=-1;
+  for(let k=1;k<20;k++){
+    const y=y0+(y1-y0)*k/20,xs=[];
+    for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];if((a[1]>y)!==(b[1]>y)) xs.push(a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]));}
+    xs.sort((p,q)=>p-q);
+    for(let j=0;j+1<xs.length;j+=2){const w=xs[j+1]-xs[j];if(w>bw){bw=w;best=[(xs[j]+xs[j+1])/2,y];}}
+  }
+  return best||[pts.reduce((s,p)=>s+p[0],0)/n,pts.reduce((s,p)=>s+p[1],0)/n];
+}
+// Descripción del área para las tablas: el nombre que le puso el usuario o,
+// si no tiene, las etapas de sus actividades o, si tampoco, las actividades.
+function getAreaDesc(a){
+  const custom=getCustomName(a);
+  if(custom) return custom;
+  const etapas=[...new Set((a.activities||[]).map(x=>(x.etapa||'').trim()).filter(Boolean))];
+  return etapas.length?etapas.join(' / '):getAreaLabel(a);
+}
+// Dibuja un piso (plano + áreas + códigos) dentro de la caja `box`.
+function planMarkup(dxf,items,box,o={}){
+  const pad=o.pad??20,lw=o.lineW??0.8,aw=o.areaW??2,fsMin=o.fsMin??7,fsMax=o.fsMax??16,interactive=!!o.interactive;
+  const bb=dxf.bbox;
   const dxfW=bb.max_x-bb.min_x||1,dxfH=bb.max_y-bb.min_y||1;
-  const scX=(mapW-PAD*2)/dxfW,scY=(mapH-PAD*2)/dxfH;
-  const sc=Math.min(scX,scY);
-  const ox_svg=mapX+PAD+(mapW-PAD*2-dxfW*sc)/2;
-  const oy_svg=PAD+(mapH-PAD*2-dxfH*sc)/2;
-  function sx(wx){return ox_svg+(wx-bb.min_x)*sc;}
-  function sy(wy){return oy_svg+(bb.max_y-wy)*sc;}
-
-  // Plano DXF
-  let dxfSVG='';
-  DXF.lines.forEach(l=>{dxfSVG+=`<line x1="${sx(l.x1).toFixed(1)}" y1="${sy(l.y1).toFixed(1)}" x2="${sx(l.x2).toFixed(1)}" y2="${sy(l.y2).toFixed(1)}" stroke="${l.layer==='REFERENCIA'?'#c6cfd2':'#2a3a3b'}" stroke-width="0.8"/>`;});
-  DXF.polys.forEach(p=>{if(!p.pts||p.pts.length<2)return;const d=p.pts.map((pt,i)=>`${i?'L':'M'}${sx(pt[0]).toFixed(1)},${sy(pt[1]).toFixed(1)}`).join(' ')+(p.closed?'Z':'');dxfSVG+=`<path d="${d}" stroke="${p.layer==='REFERENCIA'?'#c6cfd2':'#2a3a3b'}" stroke-width="0.8" fill="none"/>`;});
-  (DXF.hatches||[]).forEach(h=>{const d=h.loops.map(loop=>loop.map((pt,i)=>`${i?'L':'M'}${sx(pt[0]).toFixed(1)},${sy(pt[1]).toFixed(1)}`).join(' ')+'Z').join(' ');dxfSVG+=`<path d="${d}" fill="rgba(30,40,40,.55)" fill-rule="evenodd" stroke="none"/>`;});
-
-  // Áreas
-  let areasSVG='';
-  exportAreas.forEach((a,idx)=>{
-    const pts=a.pts.map(p=>`${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ');
-    const cx=a.pts.reduce((s,p)=>s+p[0],0)/a.pts.length;
-    const cy=a.pts.reduce((s,p)=>s+p[1],0)/a.pts.length;
-    const label=getAreaLabel(a);
-    // Etiqueta sobre un recuadro blanco para que las líneas del plano no la tapen.
-    // El tamaño de letra se adapta al área y, si no entra, se recorta con "…".
-    const sxs=a.pts.map(p=>sx(p[0])),sys=a.pts.map(p=>sy(p[1]));
-    const bw=Math.max(...sxs)-Math.min(...sxs),bh=Math.max(...sys)-Math.min(...sys);
-    const CW=0.66; // ancho aprox. de un caracter en negrita, relativo al tamaño de letra
-    const fs=Math.max(7,Math.min(13,bh*0.3,(bw-14)/(label.length*CW)));
-    const maxChars=Math.max(3,Math.floor((bw-14)/(fs*CW)));
-    const disp=label.length>maxChars?label.slice(0,maxChars-1)+'…':label;
-    const tw=disp.length*fs*CW+10,th=fs+7,lx=sx(cx),ly=sy(cy);
-    areasSVG+=`<g id="area-g-${idx}">`;
-    areasSVG+=`<polygon class="area-poly" id="area-${idx}" points="${pts}" fill="${a.color}" fill-opacity="0.25" stroke="${a.color}" stroke-width="2" data-idx="${idx}"/>`;
-    areasSVG+=`<g pointer-events="none"><rect x="${(lx-tw/2).toFixed(1)}" y="${(ly-th/2).toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}" rx="3" fill="#fff" stroke="${a.color}" stroke-width="1.5"/>`
-      +`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${fs.toFixed(1)}" font-weight="800" fill="#1a1a1a" font-family="Montserrat,Arial,sans-serif">${escHtml(disp)}</text></g>`;
-    areasSVG+=`</g>`;
+  const sc=Math.min((box.w-pad*2)/dxfW,(box.h-pad*2)/dxfH);
+  const ox=box.x+pad+(box.w-pad*2-dxfW*sc)/2,oy=box.y+pad+(box.h-pad*2-dxfH*sc)/2;
+  const sx=wx=>ox+(wx-bb.min_x)*sc,sy=wy=>oy+(bb.max_y-wy)*sc;
+  const f=v=>v.toFixed(1);
+  let s='';
+  dxf.lines.forEach(l=>{s+=`<line x1="${f(sx(l.x1))}" y1="${f(sy(l.y1))}" x2="${f(sx(l.x2))}" y2="${f(sy(l.y2))}" stroke="${l.layer==='REFERENCIA'?'#c6cfd2':'#2a3a3b'}" stroke-width="${lw}"/>`;});
+  dxf.polys.forEach(p=>{if(!p.pts||p.pts.length<2)return;const d=p.pts.map((pt,i)=>`${i?'L':'M'}${f(sx(pt[0]))},${f(sy(pt[1]))}`).join(' ')+(p.closed?'Z':'');s+=`<path d="${d}" stroke="${p.layer==='REFERENCIA'?'#c6cfd2':'#2a3a3b'}" stroke-width="${lw}" fill="none"/>`;});
+  (dxf.hatches||[]).forEach(h=>{const d=h.loops.map(loop=>loop.map((pt,i)=>`${i?'L':'M'}${f(sx(pt[0]))},${f(sy(pt[1]))}`).join(' ')+'Z').join(' ');s+=`<path d="${d}" fill="rgba(30,40,40,.55)" fill-rule="evenodd" stroke="none"/>`;});
+  // Primero todos los polígonos y después todos los códigos, para que ningún
+  // relleno tape el código de un área vecina.
+  let polys='',labels='';
+  items.forEach(({a,code,gi})=>{
+    const pts=a.pts.map(p=>`${f(sx(p[0]))},${f(sy(p[1]))}`).join(' ');
+    polys+=interactive
+      ?`<polygon class="area-poly" id="area-${gi}" data-idx="${gi}" points="${pts}" fill="${a.color}" fill-opacity="0.25" stroke="${a.color}" stroke-width="${aw}"/>`
+      :`<polygon points="${pts}" fill="${a.color}" fill-opacity="0.3" stroke="${a.color}" stroke-width="${aw}"/>`;
+    if(!code) return;
+    const xs=a.pts.map(p=>sx(p[0])),ys=a.pts.map(p=>sy(p[1]));
+    const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
+    const CW=0.64; // ancho aprox. de un caracter en negrita, relativo al tamaño de letra
+    const fs=Math.max(fsMin,Math.min(fsMax,bh*0.55,bw/(code.length*CW+0.7)));
+    const tw=code.length*fs*CW+fs*0.6,th=fs*1.3;
+    const[lxw,lyw]=labelPoint(a.pts);const lx=sx(lxw),ly=sy(lyw);
+    labels+=`<g id="lbl-${gi}" pointer-events="none"><rect x="${f(lx-tw/2)}" y="${f(ly-th/2)}" width="${f(tw)}" height="${f(th)}" rx="${f(fs*0.25)}" fill="#fff" stroke="${a.color}" stroke-width="${f(Math.max(1,fs*0.1))}"/>`
+      +`<text x="${f(lx)}" y="${f(ly+fs*0.36)}" text-anchor="middle" font-size="${f(fs)}" font-weight="700" fill="#1a1a1a" font-family="Arial,Helvetica,sans-serif">${escHtml(code)}</text></g>`;
   });
-  const totalM2=exportAreas.reduce((s,a)=>s+(a.totalArea||0),0);
+  return s+polys+labels;
+}
+// Convierte un SVG en PNG (base64) dibujándolo en un canvas.
+function svgToPng(svg,w,h){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+    img.onload=()=>{
+      try{
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url);res(c.toDataURL('image/png'));
+      }catch(e){URL.revokeObjectURL(url);rej(e);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('no se pudo dibujar el plano'));};
+    img.src=url;
+  });
+}
+function floorLabel(fd){return (fd.floor&&fd.floor.name)||'Plano';}
+function downloadBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 
-  // Panel lista
+async function exportSVG(){
+  if(!checkBeforeExport()) return;
+  const data=await collectExportData();
+  if(!data) return;
+  if(!data.length){toast('No hay áreas para exportar todavía.','info');return;}
+
+  const W=1200,H=760,PANEL=330;
+  const mapX=PANEL,mapW=W-PANEL,mapH=H;
+  const multi=data.length>1;
+  const TABS=multi?34:0; // franja de arriba del mapa con las pestañas de piso
+  const box={x:mapX,y:TABS,w:mapW,h:mapH-TABS};
+
+  // Un grupo por piso, cada uno con su propio plano; se ve uno a la vez.
+  let floorsSVG='';
+  data.forEach((fd,fi)=>{
+    floorsSVG+=`<g id="floor-${fi}"${fi?' style="display:none"':''}>${planMarkup(fd.dxf,fd.items,box,{pad:30,fsMin:7,fsMax:16,interactive:true})}</g>`;
+  });
+  // Pestañas de piso (SVG puro, se ven también en visores sin HTML).
+  let tabsSVG='';
+  if(multi){
+    let tx=mapX+10;
+    data.forEach((fd,fi)=>{
+      const name=floorLabel(fd);
+      const tw=Math.max(70,name.length*7.2+24);
+      tabsSVG+=`<g class="ftab" id="ftab-${fi}" onclick="showFloor(${fi})" style="cursor:pointer"><rect id="ftab-r-${fi}" x="${tx}" y="6" width="${tw.toFixed(0)}" height="24" rx="5" fill="${fi?'#fff':'#1fa8b0'}" stroke="#1fa8b0" stroke-width="1"/>`
+        +`<text id="ftab-t-${fi}" x="${(tx+tw/2).toFixed(0)}" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="${fi?'#1fa8b0':'#fff'}" font-family="Arial,Helvetica,sans-serif">${escHtml(name)}</text></g>`;
+      tx+=tw+6;
+    });
+  }
+
+  const allItems=data.flatMap(fd=>fd.items);
+  const totalM2=allItems.reduce((s,it)=>s+(it.a.totalArea||0),0);
+
+  // Panel lista, una sección por piso. Dentro del foreignObject el HTML tiene
+  // que ir con el prefijo xhtml:, si no el navegador lo toma como SVG y no lo muestra.
   let listItems='';
-  exportAreas.forEach((a,idx)=>{
-    // Dentro del foreignObject el HTML tiene que ir con el prefijo xhtml:,
-    // si no el navegador lo toma como SVG y no lo muestra.
-    const label=getAreaLabel(a);
-    const tot=a.totalArea||0;
-    const pctTot=totalM2?(tot/totalM2*100).toFixed(1):'0.0';
-    const pisos=[...new Set(a.activities.map(act=>a._piso||act.piso||'PB'))].join(', ');
-    const actDetail=a.activities.map(act=>{
-      const m2=(act.pct/100*tot).toFixed(1);
-      const meta=[act.client?getClientDesc(act.client):'',act.observacion||''].filter(Boolean).map(escHtml).join(' · ');
-      return `<xhtml:div style="margin-top:4px;padding:4px 6px;background:#f6fafa;border-radius:4px">`
-        +`<xhtml:div style="display:flex;gap:6px;align-items:baseline"><xhtml:span style="font-weight:700;color:#1a1a1a;flex:1">${escHtml(act.name)}</xhtml:span><xhtml:span style="color:#1fa8b0;font-weight:700;white-space:nowrap">${act.pct}% · ${m2} m²</xhtml:span></xhtml:div>`
-        +(meta?`<xhtml:div style="color:#5a6a6b;font-size:8.5px;margin-top:1px">${meta}</xhtml:div>`:'')
-        +`</xhtml:div>`;
-    }).join('');
-    listItems+=`<xhtml:div id="li-${idx}" onmouseenter="hl(${idx},true)" onmouseleave="hl(${idx},false)" style="padding:7px 9px;margin:4px 0;border-radius:6px;background:#fff;font-size:10px;font-family:sans-serif;border:1.5px solid #e8f0f1;border-left:4px solid ${a.color}">`
-      +`<xhtml:div onclick="toggleArea(${idx})" title="Prender / apagar en el plano" style="display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none">`
-      +`<xhtml:div id="chk-${idx}" style="width:13px;height:13px;border-radius:3px;border:1.5px solid ${a.color};background:${a.color};color:#fff;font-size:10px;line-height:13px;text-align:center;flex-shrink:0">✓</xhtml:div>`
-      +`<xhtml:div style="font-weight:800;color:#1a1a1a;flex:1;min-width:0">${escHtml(label)}</xhtml:div>`
-      +`<xhtml:div style="color:#1a1a1a;font-weight:700;white-space:nowrap">${tot.toFixed(1)} m²</xhtml:div></xhtml:div>`
-      +`<xhtml:div style="color:#5a6a6b;font-size:8.5px;margin:2px 0 0 20px">${pctTot}% del total · Piso: ${escHtml(pisos)}</xhtml:div>`
-      +`<xhtml:div style="margin-left:20px">${actDetail}</xhtml:div></xhtml:div>`;
+  data.forEach((fd,fi)=>{
+    const fTot=fd.items.reduce((s,it)=>s+(it.a.totalArea||0),0);
+    listItems+=`<xhtml:div id="flist-${fi}"${fi?' style="display:none"':''}>`;
+    if(multi) listItems+=`<xhtml:div style="font-size:9px;color:#5a6a6b;margin:2px 0 4px">${escHtml(floorLabel(fd))} · ${fTot.toFixed(1)} m²</xhtml:div>`;
+    fd.items.forEach(({a,code,gi})=>{
+      const desc=getAreaDesc(a);
+      const tot=a.totalArea||0;
+      const pctTot=totalM2?(tot/totalM2*100).toFixed(1):'0.0';
+      const actDetail=a.activities.map(act=>{
+        const m2=(act.pct/100*tot).toFixed(1);
+        const meta=[act.client?getClientDesc(act.client):'',act.observacion||''].filter(Boolean).map(escHtml).join(' · ');
+        return `<xhtml:div style="margin-top:4px;padding:4px 6px;background:#f6fafa;border-radius:4px">`
+          +`<xhtml:div style="display:flex;gap:6px;align-items:baseline"><xhtml:span style="font-weight:700;color:#1a1a1a;flex:1">${escHtml(act.name)}</xhtml:span><xhtml:span style="color:#1fa8b0;font-weight:700;white-space:nowrap">${act.pct}% · ${m2} m²</xhtml:span></xhtml:div>`
+          +(meta?`<xhtml:div style="color:#5a6a6b;font-size:8.5px;margin-top:1px">${meta}</xhtml:div>`:'')
+          +`</xhtml:div>`;
+      }).join('');
+      listItems+=`<xhtml:div id="li-${gi}" onmouseenter="hl(${gi},true)" onmouseleave="hl(${gi},false)" style="padding:7px 9px;margin:4px 0;border-radius:6px;background:#fff;font-size:10px;font-family:sans-serif;border:1.5px solid #e8f0f1;border-left:4px solid ${a.color}">`
+        +`<xhtml:div onclick="toggleArea(${gi})" title="Prender / apagar en el plano" style="display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none">`
+        +`<xhtml:div id="chk-${gi}" style="width:13px;height:13px;border-radius:3px;border:1.5px solid ${a.color};background:${a.color};color:#fff;font-size:10px;line-height:13px;text-align:center;flex-shrink:0">✓</xhtml:div>`
+        +(code?`<xhtml:div style="font-weight:800;color:#fff;background:${a.color};border-radius:3px;padding:0 4px;white-space:nowrap">${code}</xhtml:div>`:'')
+        +`<xhtml:div style="font-weight:800;color:#1a1a1a;flex:1;min-width:0">${escHtml(desc)}</xhtml:div>`
+        +`<xhtml:div style="color:#1a1a1a;font-weight:700;white-space:nowrap">${tot.toFixed(1)} m²</xhtml:div></xhtml:div>`
+        +`<xhtml:div style="color:#5a6a6b;font-size:8.5px;margin:2px 0 0 20px">${pctTot}% del total</xhtml:div>`
+        +`<xhtml:div style="margin-left:20px">${actDetail}</xhtml:div></xhtml:div>`;
+    });
+    listItems+=`</xhtml:div>`;
   });
 
-  // Datos para el JS embebido
-  const areasData=exportAreas.map(a=>({name:escHtml(getAreaLabel(a)),totalArea:a.totalArea?+a.totalArea.toFixed(2):0,color:a.color,activities:a.activities.map(act=>({name:escHtml(act.name),pct:act.pct,piso:act.piso||'',client:escHtml(act.client?getClientDesc(act.client):''),obs:escHtml(act.observacion||'')}))}));
+  // Datos para el JS embebido (indexados por gi, el índice global del área)
+  const areasData=allItems.map(({a,code})=>({code,name:escHtml(getAreaDesc(a)),totalArea:a.totalArea?+a.totalArea.toFixed(2):0,color:a.color,activities:a.activities.map(act=>({name:escHtml(act.name),pct:act.pct,piso:act.piso||'',client:escHtml(act.client?getClientDesc(act.client):''),obs:escHtml(act.observacion||'')}))}));
   // Va dentro de un CDATA: '<' y '>' se escapan como unicode para no cortar el bloque
   const areasJSON=JSON.stringify(areasData).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
+  const floorAreaIdx=JSON.stringify(data.map(fd=>fd.items.map(it=>it.gi)));
   const sucName=escHtml(currentSuc?currentSuc.name:'Plano');
   const fecha=new Date().toLocaleDateString('es-AR');
 
   const svgContent=`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:sans-serif;background:#f4f6f7">
-<defs><clipPath id="mapClip"><rect x="${mapX}" y="0" width="${mapW}" height="${mapH}"/></clipPath></defs>
+<defs><clipPath id="mapClip"><rect x="${mapX}" y="${TABS}" width="${mapW}" height="${mapH-TABS}"/></clipPath></defs>
 <rect x="${mapX}" y="0" width="${mapW}" height="${mapH}" fill="#fff"/>
 <g id="mapG" clip-path="url(#mapClip)">
-  <g id="zoom-group" transform="translate(0,0) scale(1)">
-    <g id="dxfLayer">${dxfSVG}</g>
-    <g id="areasLayer">${areasSVG}</g>
-  </g>
+  <rect x="${mapX}" y="${TABS}" width="${mapW}" height="${mapH-TABS}" fill="#fff"/>
+  <g id="zoom-group" transform="translate(0,0) scale(1)">${floorsSVG}</g>
 </g>
+${tabsSVG}
 <rect x="0" y="0" width="${PANEL}" height="${H}" fill="#f8fafc" stroke="#d8eef0" stroke-width="1"/>
 <foreignObject x="0" y="0" width="${PANEL}" height="${H}">
   <xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="width:${PANEL}px;height:${H}px;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:6px;overflow:hidden">
     <xhtml:div style="font-weight:800;font-size:14px;color:#1a1a1a">${sucName}</xhtml:div>
     <xhtml:div style="font-size:10px;color:#5a6a6b">${fecha}</xhtml:div>
     <xhtml:div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px;background:#fff;border:1.5px solid #e8f0f1;border-radius:6px;font-size:10px">
-      <xhtml:span style="color:#5a6a6b">Total asignado</xhtml:span>
+      <xhtml:span style="color:#5a6a6b">Total asignado${multi?' (todos los pisos)':''}</xhtml:span>
       <xhtml:span style="font-weight:800;color:#1fa8b0">${totalM2.toFixed(1)} m²</xhtml:span>
     </xhtml:div>
     <xhtml:div style="display:flex;align-items:center;gap:6px">
-      <xhtml:div style="font-size:10px;font-weight:700;color:#1fa8b0;letter-spacing:.08em;text-transform:uppercase;flex:1">Áreas (<xhtml:span id="visCount">${exportAreas.length}</xhtml:span>/${exportAreas.length})</xhtml:div>
+      <xhtml:div style="font-size:10px;font-weight:700;color:#1fa8b0;letter-spacing:.08em;text-transform:uppercase;flex:1">Áreas (<xhtml:span id="visCount">${allItems.length}</xhtml:span>/${allItems.length})</xhtml:div>
       <xhtml:div onclick="setAll(true)" style="cursor:pointer;font-size:9px;font-weight:700;color:#1fa8b0;border:1px solid #1fa8b0;border-radius:4px;padding:2px 6px">Prender todas</xhtml:div>
       <xhtml:div onclick="setAll(false)" style="cursor:pointer;font-size:9px;font-weight:700;color:#5a6a6b;border:1px solid #c8d4d5;border-radius:4px;padding:2px 6px">Apagar todas</xhtml:div>
     </xhtml:div>
-    <xhtml:div style="font-size:8.5px;color:#8a9a9b">Clic en el nombre de un área para prenderla o apagarla en el plano.</xhtml:div>
+    <xhtml:div style="font-size:8.5px;color:#8a9a9b">El código de cada área (A1, A2…) es el mismo que en la tabla BASE del Excel. Clic en un área de la lista para prenderla o apagarla en el plano.</xhtml:div>
     <xhtml:div id="areaList" style="flex:1;overflow-y:auto;min-height:0">${listItems}</xhtml:div>
   </xhtml:div>
 </foreignObject>
@@ -2344,15 +2458,26 @@ function exportSVG(){
 </foreignObject>
 <script>//<![CDATA[
 var areas=${areasJSON};
+var floorAreas=${floorAreaIdx};
+var curFloor=0;
 var sc=1,ox=0,oy=0;
 var mapX=${mapX},mapW=${mapW},mapH=${mapH};
 var zg=document.getElementById('zoom-group');
 function applyTransform(){zg.setAttribute('transform','translate('+ox+','+oy+') scale('+sc+')');}
 function zoomAt(cx,cy,f){ox=cx-(cx-ox)*f;oy=cy-(cy-oy)*f;sc*=f;applyTransform();}
-function zoomIn(){zoomAt(mapX+mapW/2,mapH/2,1.25);}
-function zoomOut(){zoomAt(mapX+mapW/2,mapH/2,0.8);}
 function resetZoom(){sc=1;ox=0;oy=0;applyTransform();}
-document.getElementById('mapG').addEventListener('wheel',function(e){e.preventDefault();var rect=e.currentTarget.getBoundingClientRect();var cx=e.clientX-rect.left+mapX,cy=e.clientY-rect.top;var d=e.deltaY;if(e.deltaMode===1)d*=30;if(e.deltaMode===2)d*=300;zoomAt(cx,cy,Math.pow(0.9985,d));},{passive:false});
+function showFloor(fi){
+  curFloor=fi;
+  for(var i=0;i<floorAreas.length;i++){
+    var on=i===fi;
+    var g=document.getElementById('floor-'+i);if(g)g.style.display=on?'':'none';
+    var l=document.getElementById('flist-'+i);if(l)l.style.display=on?'':'none';
+    var r=document.getElementById('ftab-r-'+i);if(r)r.setAttribute('fill',on?'#1fa8b0':'#fff');
+    var t=document.getElementById('ftab-t-'+i);if(t)t.setAttribute('fill',on?'#fff':'#1fa8b0');
+  }
+  resetZoom();
+}
+document.getElementById('mapG').addEventListener('wheel',function(e){e.preventDefault();var r=document.querySelector('svg').getBoundingClientRect();var k=${W}/r.width;var cx=(e.clientX-r.left)*k,cy=(e.clientY-r.top)*k;var d=e.deltaY;if(e.deltaMode===1)d*=30;if(e.deltaMode===2)d*=300;zoomAt(cx,cy,Math.pow(0.9985,d));},{passive:false});
 var dragging=false,sx2,sy2,sox,soy;
 document.getElementById('mapG').addEventListener('mousedown',function(e){dragging=true;sx2=e.clientX;sy2=e.clientY;sox=ox;soy=oy;});
 document.addEventListener('mousemove',function(e){if(!dragging)return;ox=sox+(e.clientX-sx2);oy=soy+(e.clientY-sy2);applyTransform();});
@@ -2362,7 +2487,7 @@ var tipContent=document.getElementById('tip-content');
 document.querySelectorAll('.area-poly').forEach(function(el){
   el.addEventListener('mouseover',function(e){
     var idx=+this.getAttribute('data-idx');var a=areas[idx];
-      var h='<b style="color:'+a.color+';font-size:11px">'+a.name+'</b><span style="color:#5a6a6b;font-size:9px"> — '+a.totalArea+' m²</span><br/>';
+    var h='<b style="color:'+a.color+';font-size:11px">'+(a.code?a.code+' · ':'')+a.name+'</b><span style="color:#5a6a6b;font-size:9px"> — '+a.totalArea+' m²</span><br/>';
     a.activities.forEach(function(act){
       var m2=(act.pct/100*a.totalArea).toFixed(1);
       h+='<div style="margin-top:3px;padding-top:3px;border-top:1px solid #e8f0f1">';
@@ -2386,10 +2511,12 @@ function moveTip(e){
 var hidden={};
 function setVisible(idx,vis){
   hidden[idx]=!vis;
-  var g=document.getElementById('area-g-'+idx);
+  var p=document.getElementById('area-'+idx);
+  var lb=document.getElementById('lbl-'+idx);
   var chk=document.getElementById('chk-'+idx);
   var li=document.getElementById('li-'+idx);
-  if(g)g.style.display=vis?'':'none';
+  if(p)p.style.display=vis?'':'none';
+  if(lb)lb.style.display=vis?'':'none';
   if(chk){chk.style.background=vis?areas[idx].color:'#fff';chk.textContent=vis?'✓':'';}
   if(li)li.style.opacity=vis?'1':'0.45';
   var n=0;for(var i=0;i<areas.length;i++)if(!hidden[i])n++;
@@ -2404,52 +2531,142 @@ function hl(idx,on){
 //]]><\/script>
 </svg>`;
 
-  const blob=new Blob([svgContent],{type:'image/svg+xml'});
-  const url=URL.createObjectURL(blob);
-  const a2=document.createElement('a');
-  a2.href=url;a2.download=(currentSuc?currentSuc.code:'plano')+'_plano.svg';a2.click();
-  URL.revokeObjectURL(url);
-  toast('Plano exportado: '+a2.download,'success');
+  const fname=(currentSuc?currentSuc.code:'plano')+'_plano.svg';
+  downloadBlob(new Blob([svgContent],{type:'image/svg+xml'}),fname);
+  toast('Plano exportado: '+fname,'success');
 }
-  function exportXLSX(){
-    if(!checkBeforeExport()) return;
-  saveAreas();
-  const floors=currentSuc?MULTI_FLOOR[currentSuc.code]:null;
-  let exportAreas=[];
-  if(floors){
-    floors.forEach(f=>{try{const saved=localStorage.getItem(`areas_${currentSuc.code}_${f.id}`);if(saved)exportAreas.push(...JSON.parse(saved));}catch(e){}});
-  }else{exportAreas=[...areas];}
-  if(!exportAreas.length){toast('No hay áreas para exportar todavía.','info');return;}
-  const wb=XLSX.utils.book_new();
+
+// ExcelJS se carga recién al exportar (pesa ~1 MB y no hace falta antes).
+let excelJsPromise=null;
+function loadExcelJS(){
+  if(window.ExcelJS) return Promise.resolve(window.ExcelJS);
+  if(!excelJsPromise) excelJsPromise=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    s.onload=()=>window.ExcelJS?res(window.ExcelJS):rej(new Error('ExcelJS no disponible'));
+    s.onerror=()=>{excelJsPromise=null;rej(new Error('no se pudo cargar la librería de Excel'));};
+    document.head.appendChild(s);
+  });
+  return excelJsPromise;
+}
+// Color del área aclarado, para pintar la celda del código en las tablas.
+function tintARGB(hex,t){
+  const h=(hex||'#cccccc').replace('#','');
+  const c=[0,2,4].map(i=>parseInt(h.substr(i,2),16)||0).map(v=>Math.round(v+(255-v)*t));
+  return 'FF'+c.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function argb(hex){return 'FF'+(hex||'#cccccc').replace('#','').toUpperCase();}
+function sheetName(name,used){
+  let base=(name||'Plano').replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)||'Plano';
+  let n=base,k=2;
+  while(used.has(n.toUpperCase())){const suf=' ('+(k++)+')';n=base.slice(0,31-suf.length)+suf;}
+  used.add(n.toUpperCase());
+  return n;
+}
+
+async function exportXLSX(){
+  if(!checkBeforeExport()) return;
+  const data=await collectExportData();
+  if(!data) return;
+  if(!data.some(fd=>fd.items.some(it=>it.code))){toast('No hay áreas con actividades para exportar todavía.','info');return;}
+  let ExcelJS;
+  try{ExcelJS=await loadExcelJS();}
+  catch(e){toast('No se pudo generar el Excel ('+e.message+'). Revisá la conexión y probá de nuevo.','error');return;}
+  toast('Generando el Excel con los planos…','info');
+
+  const suc=currentSuc?currentSuc.code:'';
+  const sucName=currentSuc?currentSuc.name:'';
+  const fecha=new Date().toLocaleDateString('es-AR');
+  const wb=new ExcelJS.Workbook();
+  wb.creator='OCASA · Asignación de m²';
+  wb.created=new Date();
+  const used=new Set(['BASE']);
+  const HEAD_FILL={type:'pattern',pattern:'solid',fgColor:{argb:'FF002060'}};
+  const HEAD_FONT={bold:true,color:{argb:'FFFFFFFF'}};
+  const thin={style:'thin',color:{argb:'FFD0D7DE'}};
+  const BORDER={top:thin,left:thin,bottom:thin,right:thin};
+
+  // ── Hoja BASE ──
   // Mismo formato que la planilla de distribución de m2: una fila por actividad,
-  // N° por área (todas las filas de un área comparten número), Sector = familia
+  // N° por área (todas las filas de un área comparten código), Sector = familia
   // de la actividad y Etapa = descripción (la de la actividad o, si no tiene,
   // el nombre del área y, si tampoco hay, la familia). Las áreas comunes salen como actividad COMUN y la
   // etapa explica qué son (Pasillo, Cocina, Baños...).
-  const headers=['AF','N°','Sector','Actividades','Etapa','Mts2 sin reparto','%','Mts2','Piso'];
-  const rows=[headers];
-  const suc=currentSuc?currentSuc.code:'';
+  const ws=wb.addWorksheet('BASE',{views:[{state:'frozen',ySplit:1}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  ws.columns=[
+    {header:'AF',width:6},{header:'N°',width:6},{header:'Sector',width:22},{header:'Actividades',width:28},
+    {header:'Etapa',width:28},{header:'Mts2 sin reparto',width:16},{header:'%',width:8},{header:'Mts2',width:12},{header:'Piso',width:10}
+  ];
+  ws.getRow(1).eachCell(c=>{c.fill=HEAD_FILL;c.font=HEAD_FONT;c.alignment={vertical:'middle'};});
   const capitalizar=t=>{t=(t||'').toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1);};
-  let nArea=0;
-  exportAreas.forEach(a=>{
-    if(!a.activities||!a.activities.length) return;
-    const nro='A'+(++nArea);
+  data.forEach(fd=>fd.items.forEach(({a,code})=>{
+    if(!code) return;
     a.activities.forEach(act=>{
       const m2=(act.pct/100*a.totalArea);
       const familia=getFamilia(act.name);
       const esComun=familia.toUpperCase()==='COMUN';
       const etapa=(act.etapa||'').trim()||getCustomName(a)||(esComun?capitalizar(act.name):familia);
-      rows.push([suc,nro,familia,esComun?'COMUN':act.name,etapa,+a.totalArea.toFixed(1),+(act.pct/100).toFixed(6),+m2.toFixed(1),a._piso||act.piso||'PB']);
+      const row=ws.addRow([suc,code,familia,esComun?'COMUN':act.name,etapa,+a.totalArea.toFixed(1),+(act.pct/100).toFixed(6),+m2.toFixed(1),a._piso||act.piso||'PB']);
+      const cc=row.getCell(2);
+      cc.fill={type:'pattern',pattern:'solid',fgColor:{argb:tintARGB(a.color,0.6)}};
+      cc.font={bold:true};
     });
-  });
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols']=[{wch:6},{wch:6},{wch:22},{wch:28},{wch:24},{wch:16},{wch:8},{wch:12},{wch:8}];
-  ws['!freeze']={xSplit:0,ySplit:1};
-  ws['!autofilter']={ref:'A1:I1'};
-  XLSX.utils.book_append_sheet(wb,ws,'BASE');
-  const fname='BASE_'+(currentSuc?currentSuc.code:'SUC')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
-  XLSX.writeFile(wb,fname);
-  toast('Tabla BASE exportada: '+fname,'success');
+  }));
+  ws.autoFilter={from:'A1',to:'I1'};
+
+  // ── Una hoja por piso: tabla de referencia + plano con los códigos ──
+  // En el plano va solo el código; código y descripción están en la tabla.
+  for(const fd of data){
+    const coded=fd.items.filter(it=>it.code);
+    if(!coded.length) continue;
+    const fname=floorLabel(fd);
+    const sh=wb.addWorksheet(sheetName(fname,used),{
+      pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,paperSize:9}
+    });
+    sh.columns=[{width:8},{width:34},{width:40},{width:11},{width:3}];
+    sh.getCell('A1').value=`${suc}${sucName?' — '+sucName:''} · ${fname}`;
+    sh.getCell('A1').font={bold:true,size:14,color:{argb:'FF002060'}};
+    const fTot=coded.reduce((s,it)=>s+(it.a.totalArea||0),0);
+    sh.getCell('A2').value=`Exportado el ${fecha} · ${coded.length} área${coded.length===1?'':'s'} · ${fTot.toFixed(1).replace('.',',')} m²`;
+    sh.getCell('A2').font={color:{argb:'FF5A6A6B'}};
+    const hr=sh.getRow(4);
+    ['Código','Descripción','Actividades','Mts2'].forEach((t,i)=>{const c=hr.getCell(i+1);c.value=t;c.fill=HEAD_FILL;c.font=HEAD_FONT;c.border=BORDER;c.alignment={vertical:'middle'};});
+    let r=5;
+    coded.forEach(({a,code})=>{
+      const row=sh.getRow(r++);
+      const acts=a.activities.map(x=>`${x.name}${a.activities.length>1?' ('+x.pct+'%)':''}`).join(', ');
+      row.values=[code,getAreaDesc(a),acts,+(a.totalArea||0).toFixed(1)];
+      row.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:tintARGB(a.color,0.45)}};
+      row.getCell(1).font={bold:true};
+      row.getCell(1).alignment={horizontal:'center',vertical:'top'};
+      row.getCell(2).alignment={wrapText:true,vertical:'top'};
+      row.getCell(3).alignment={wrapText:true,vertical:'top'};
+      row.getCell(4).numFmt='0.0';row.getCell(4).alignment={vertical:'top'};
+      for(let i=1;i<=4;i++) row.getCell(i).border=BORDER;
+    });
+    const tr=sh.getRow(r);
+    tr.getCell(3).value='Total';tr.getCell(3).font={bold:true};tr.getCell(3).alignment={horizontal:'right'};
+    tr.getCell(4).value=+fTot.toFixed(1);tr.getCell(4).numFmt='0.0';tr.getCell(4).font={bold:true};
+
+    // Plano en alta resolución; en la hoja se muestra a ~1100 px de ancho.
+    const bb=fd.dxf.bbox;
+    const ar=(bb.max_y-bb.min_y||1)/(bb.max_x-bb.min_x||1);
+    const LONG=2600;
+    const pw=ar<=1?LONG:Math.round(LONG/ar),ph=ar<=1?Math.round(LONG*ar):LONG;
+    const PW=Math.max(600,pw),PH=Math.max(400,ph);
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}"><rect width="${PW}" height="${PH}" fill="#fff"/>${planMarkup(fd.dxf,fd.items,{x:0,y:0,w:PW,h:PH},{pad:40,lineW:1.6,areaW:4,fsMin:16,fsMax:44})}</svg>`;
+    let png;
+    try{png=await svgToPng(svg,PW,PH);}
+    catch(e){toast('No se pudo dibujar el plano de '+fname+' ('+e.message+').','error');return;}
+    const imgId=wb.addImage({base64:png,extension:'png'});
+    const dispW=1100,dispH=Math.round(dispW*PH/PW);
+    sh.addImage(imgId,{tl:{col:5,row:3},ext:{width:dispW,height:dispH}});
+  }
+
+  const fname='BASE_'+(suc||'SUC')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  const buf=await wb.xlsx.writeBuffer();
+  downloadBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname);
+  toast('Excel exportado: '+fname,'success');
 }
   function cleanMText(t){
   return t.replace(/\\P/gi,' ').replace(/\\[a-zA-Z][^;]*;/g,'').replace(/[{}\\]/g,'').trim();
