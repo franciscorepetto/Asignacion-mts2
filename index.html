@@ -196,6 +196,31 @@ body.modo-layout #layoutPanel{display:block}
 .label-del:hover{color:var(--danger);background:var(--danger-soft)}
 .layout-section{margin-top:16px}
 
+/* ── Modo marcado libre ──────────────────────────────────── */
+body.modo-libre .costeo-only{display:none!important}
+.libre-only{display:none}
+body.modo-libre .tbtn.libre-only{display:flex}
+#librePanel{display:none;flex:1;flex-direction:column;min-height:0}
+body.modo-libre #librePanel{display:flex}
+.libre-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 12px;min-height:0}
+.libre-scroll .layout-section:first-child{margin-top:4px}
+.libre-item{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:6px;background:var(--surface);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.libre-item:hover{border-color:var(--line-strong)}
+.libre-item.selected{border-color:var(--brand);box-shadow:0 0 0 3px rgba(51,194,202,.18)}
+.libre-item:hover .sdel,.libre-item.selected .sdel{opacity:1}
+.libre-item-main{flex:1;min-width:0}
+.libre-item-title{font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libre-item-desc{font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libre-txt-ico{font-size:12px;font-weight:700;width:18px;text-align:center;flex-shrink:0}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.swatch{width:26px;height:26px;border-radius:7px;border:2px solid transparent;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);cursor:pointer}
+.swatch.on{border-color:var(--text);box-shadow:inset 0 0 0 2px #fff}
+.swatch-custom{position:relative;width:26px;height:26px;border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line-strong);background:conic-gradient(#e05548,#e2a000,#12a150,#1fb3bc,#2f6fe0,#d6457f,#e05548);cursor:pointer}
+.swatch-custom.on{outline:2px solid var(--text);outline-offset:1px}
+.swatch-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
+.dropdown-section textarea{width:100%;min-height:76px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--r-sm);font-size:14px;background:var(--surface);color:var(--text);resize:vertical;line-height:1.45}
+.dropdown-section textarea:focus{outline:none;border-color:var(--brand);box-shadow:var(--ring)}
+
 /* ── Espacio de trabajo ──────────────────────────────────── */
 #app{flex:1;display:none;flex-direction:column;overflow:hidden;min-height:0}
 .main{display:flex;flex:1;overflow:hidden;min-height:0}
@@ -513,6 +538,12 @@ body.modo-layout .tbtn.layout-only{display:flex}
         <span class="choice-desc">Dibujá áreas sobre el plano, asignales actividades y porcentajes, y exportá la tabla BASE.</span>
         <span class="choice-go">Empezar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </button>
+      <button class="choice" type="button" onclick="selectModo('libre')">
+        <span class="choice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7 11 3l7 5-2 8H6Z" stroke-dasharray="3 2.4"/><path d="M14.5 21h6"/><path d="m15.6 11.4 3.6-3.6a1.6 1.6 0 0 1 2.3 2.3l-3.6 3.6-3 .7Z"/></svg></span>
+        <span class="choice-title">Marcado libre</span>
+        <span class="choice-desc">Marcá áreas con la forma y el texto que quieras, sin actividades. Exportá el plano en .svg y la tabla en Excel.</span>
+        <span class="choice-go">Empezar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
       <button class="choice" type="button" disabled aria-disabled="true" title="Próximamente">
         <span class="tag">Próximamente</span>
         <span class="choice-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/></svg></span>
@@ -548,9 +579,9 @@ body.modo-layout .tbtn.layout-only{display:flex}
       <p class="lede" id="splashLede">Buscala por nombre o código IATA. Las áreas que dibujes quedan guardadas en este navegador.</p>
       <div class="stats" aria-live="polite">
         <div class="stat"><div class="stat-v" id="statPlanos">—</div><div class="stat-k">sucursales con plano</div></div>
-        <div class="stat"><div class="stat-v" id="statAreas">—</div><div class="stat-k">áreas guardadas acá</div></div>
+        <div class="stat"><div class="stat-v" id="statAreas">—</div><div class="stat-k" id="statAreasK">áreas guardadas acá</div></div>
       </div>
-      <div class="side-actions">
+      <div class="side-actions costeo-only">
         <label class="btn btn-secondary">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
           Abrir trabajo guardado (.json)
@@ -633,6 +664,30 @@ body.modo-layout .tbtn.layout-only{display:flex}
           <div id="zoneList"></div>
         </div>
       </div>
+      <div id="librePanel">
+        <div class="libre-scroll">
+          <div class="layout-section">
+            <div class="slabel"><span>Áreas de este piso</span><span class="num" id="libreAreaCount">0</span></div>
+            <div id="libreAreaList"></div>
+          </div>
+          <div class="layout-section">
+            <div class="slabel"><span>Textos</span><span class="num" id="libreTextCount">0</span></div>
+            <div id="libreTextList"></div>
+          </div>
+        </div>
+        <div class="sidebar-foot">
+          <div class="summary">
+            <div class="srow"><span class="skey">Total marcado en el piso</span><span class="sval" id="libreTot">0,00 m²</span></div>
+            <div class="srow"><span class="skey">Áreas · textos</span><span class="sval" id="libreN">0 · 0</span></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="button" onclick="exportLibreXLSX()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Exportar Excel: tabla + planos
+          </button>
+          <button class="btn btn-secondary btn-sm btn-block" type="button" onclick="exportLibreSVG()" title="Plano interactivo con las áreas y textos, para compartir">Plano .svg</button>
+          <button class="btn btn-danger-ghost btn-sm btn-block" type="button" onclick="limpiarLibre()">Borrar todo lo marcado en el piso…</button>
+        </div>
+      </div>
     </aside>
     <div class="cwrap" id="cwrap">
       <canvas id="fp" aria-label="Plano de la sucursal"></canvas>
@@ -644,7 +699,7 @@ body.modo-layout .tbtn.layout-only{display:flex}
         <button class="tbtn" type="button" id="btnR" onclick="setMode('rect')" aria-label="Rectángulo" data-tip="Rectángulo · R">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/></svg>
         </button>
-        <button class="tbtn layout-only" type="button" id="btnLabel" onclick="setMode('label')" aria-label="Etiqueta" data-tip="Etiqueta · E">
+        <button class="tbtn layout-only libre-only" type="button" id="btnLabel" onclick="setMode('label')" aria-label="Etiqueta" data-tip="Etiqueta · E">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/></svg>
         </button>
         <button class="tbtn" type="button" id="btnPan" onclick="setMode('pan')" aria-label="Mover" data-tip="Mover · H o Espacio">
@@ -717,6 +772,30 @@ body.modo-layout .tbtn.layout-only{display:flex}
       <button class="btn btn-danger-ghost" type="button" id="zoneDeleteBtn" style="display:none;margin-right:auto" onclick="deleteCurrentZone()">Borrar</button>
       <button class="btn btn-secondary" type="button" onclick="closeZoneModal()">Cancelar</button>
       <button class="btn btn-primary" type="button" onclick="saveZoneModal()">Guardar zona</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="libreModalBg" style="display:none" onclick="if(event.target===this)closeLibreModal()">
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="libreModalTitle" onkeydown="if(event.key==='Enter'&&!event.target.closest('textarea,.modal-footer')){event.preventDefault();saveLibreModal()}">
+    <h3 id="libreModalTitle">Área</h3>
+    <div class="sub" id="libreModalSub" style="margin-bottom:14px"></div>
+    <div class="dropdown-section">
+      <label for="libreTitulo" id="libreTituloLbl">Título</label>
+      <input type="text" id="libreTitulo" autocomplete="off" maxlength="120">
+    </div>
+    <div class="dropdown-section" id="libreDescWrap">
+      <label for="libreDesc">Descripción (opcional)</label>
+      <textarea id="libreDesc" maxlength="2000" placeholder="Va al Excel y aparece al pasar el mouse sobre el área."></textarea>
+    </div>
+    <div class="dropdown-section">
+      <label id="libreColorLbl">Color</label>
+      <div class="swatches" id="libreSwatches" role="radiogroup" aria-labelledby="libreColorLbl"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger-ghost" type="button" id="libreDeleteBtn" style="display:none;margin-right:auto" onclick="deleteCurrentLibre()">Borrar</button>
+      <button class="btn btn-secondary" type="button" onclick="closeLibreModal()">Cancelar</button>
+      <button class="btn btn-primary" type="button" id="libreSaveBtn" onclick="saveLibreModal()">Guardar</button>
     </div>
   </div>
 </div>
@@ -845,7 +924,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.menu')) closeMenus(
 // Modales: foco al abrir, volver el foco al cerrar, Escape para cerrar.
 const MODAL_CLOSERS={
   confirmBg:()=>document.getElementById('confirmBg')._close?.(),
-  modalBg:()=>closeModal(true),labelModalBg:()=>closeLabelModal(),zoneModalBg:()=>closeZoneModal(),
+  modalBg:()=>closeModal(true),labelModalBg:()=>closeLabelModal(),zoneModalBg:()=>closeZoneModal(),libreModalBg:()=>closeLibreModal(),
   floorSelBg:()=>closeFSel(),uploadModalBg:()=>closeUploadModal(),
   manageModalBg:()=>closeManageModal(),manageUsersModalBg:()=>closeManageUsersModal()
 };
@@ -938,6 +1017,11 @@ async function selectModo(modo){
   if(modo==='layout'&&!LAYOUT_HABILITADO) return;
   MODO=modo;
   document.body.classList.toggle('modo-layout', modo==='layout');
+  document.body.classList.toggle('modo-libre', modo==='libre');
+  const lb=document.getElementById('btnLabel');
+  lb.dataset.tip=modo==='libre'?'Texto · E':'Etiqueta · E';
+  lb.setAttribute('aria-label',modo==='libre'?'Texto':'Etiqueta');
+  document.getElementById('statAreasK').textContent=modo==='libre'?'marcas guardadas acá':'áreas guardadas acá';
   document.getElementById('modoSplash').style.display='none';
   if(dataReadyPromise){
     // La animación aparece solo si de verdad hay que esperar (evita un parpadeo).
@@ -1482,7 +1566,7 @@ function buildSplash(){
       });
     // Áreas guardadas por sucursal: se lee localStorage una sola vez por sucursal.
     const areaCount={};
-    habilitadas.forEach(s=>{let n=0;(MULTI_FLOOR[s.code]||[]).forEach(f=>{try{const d=localStorage.getItem(`areas_${s.code}_${f.id}`);if(d)n+=JSON.parse(d).length;}catch(e){}});areaCount[s.code]=n;});
+    habilitadas.forEach(s=>{let n=0;(MULTI_FLOOR[s.code]||[]).forEach(f=>{n+=savedCount(s.code,f.id);});areaCount[s.code]=n;});
     const totAreas=Object.values(areaCount).reduce((a,b)=>a+b,0);
     document.getElementById('statPlanos').textContent=conPlanoTot;
     document.getElementById('statAreas').textContent=totAreas;
@@ -1503,7 +1587,7 @@ function buildSplash(){
       item.setAttribute('aria-selected',currentSuc&&currentSuc.code===s.code?'true':'false');
       const _bc=_n>0?' has-data':(!conPlano?' soon':'');
       const pisos=conPlano&&floors.length>1?` · ${floors.length} pisos`:'';
-      const _bt=!conPlano?'Próximamente':(_n>0?`${_n} área${_n>1?'s':''}${pisos}`:`Sin áreas${pisos}`);
+      const _bt=!conPlano?'Próximamente':savedNoun(_n)+pisos;
       item.innerHTML=`<span class="suc-item-code" translate="no">${s.code}</span><span class="suc-item-name">${escHtml(s.name)}</span><span class="suc-item-badge${_bc}">${_bt}</span>`;
       item.onclick=()=>{
         if(!conPlano){ toast(`${s.name} todavía no tiene un plano cargado.`,'info'); return; }
@@ -1548,10 +1632,10 @@ function showFloorSelector(){
   const btnsDiv=document.getElementById('floorSelBtns');
   btnsDiv.innerHTML='';
   floors.forEach(f=>{
-    let n=0;try{const d=localStorage.getItem(`areas_${currentSuc.code}_${f.id}`);if(d)n=JSON.parse(d).length;}catch(e){}
+    const n=savedCount(currentSuc.code,f.id);
     const b=document.createElement('button');
     b.type='button';b.className='floor-opt';
-    b.innerHTML=`<span class="fo-ico">${ICONS.layers}</span><span class="fo-name"></span><span class="fo-meta">${n?`${n} área${n>1?'s':''}`:'Sin áreas'}</span>`;
+    b.innerHTML=`<span class="fo-ico">${ICONS.layers}</span><span class="fo-name"></span><span class="fo-meta">${savedNoun(n)}</span>`;
     b.querySelector('.fo-name').textContent=f.name;
     b.onclick=()=>enterFloor(f);
     btnsDiv.appendChild(b);
@@ -1602,7 +1686,8 @@ async function enterFloor(floor){
   document.getElementById('coords').style.display='block';
   document.getElementById('backBtn').style.display='flex';
   areas=[];colIdx=0;selectedArea=null;
-  try{const saved=localStorage.getItem(`areas_${currentSuc.code}_${floor.id}`);if(saved){areas=JSON.parse(saved);colIdx=areas.length;updateList();}}catch(e){}
+  if(MODO!=='libre') try{const saved=localStorage.getItem(`areas_${currentSuc.code}_${floor.id}`);if(saved){areas=JSON.parse(saved);colIdx=areas.length;updateList();}}catch(e){}
+  loadLibre();
   layoutLabels=[];editingLabelIdx=-1;
   try{const savedL=localStorage.getItem(`layout_${currentSuc.code}_${floor.id}`);if(savedL) layoutLabels=JSON.parse(savedL);}catch(e){}
   renderLabelList();
@@ -1626,7 +1711,8 @@ async function switchFloor(floorId){
   currentFloor=floor;
   document.getElementById('headerMid').innerHTML=`<button type="button" class="crumb" onclick="goBack()">Sucursales</button><span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-cur">${escHtml(currentSuc.name)}</span>${(MULTI_FLOOR[currentSuc.code]||[]).length>1?'':`<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-floor">${escHtml(floor.name)}</span>`}`;
   areas=[];colIdx=0;selectedArea=null;curPts=[];canvas._snapPt=null;
-  try{const saved=localStorage.getItem(`areas_${currentSuc.code}_${floor.id}`);if(saved){areas=JSON.parse(saved);colIdx=areas.length;}}catch(e){}
+  if(MODO!=='libre') try{const saved=localStorage.getItem(`areas_${currentSuc.code}_${floor.id}`);if(saved){areas=JSON.parse(saved);colIdx=areas.length;}}catch(e){}
+  loadLibre();
   layoutLabels=[];editingLabelIdx=-1;
   try{const savedL=localStorage.getItem(`layout_${currentSuc.code}_${floor.id}`);if(savedL) layoutLabels=JSON.parse(savedL);}catch(e){}
   renderLabelList();
@@ -1658,6 +1744,7 @@ function goBack(){
   areas=[];curPts=[];selectedArea=null;colIdx=0;canvas._snapPt=null;currentFloor=null;document.getElementById('floorTabs').style.display='none';updateList();
   layoutLabels=[];editingLabelIdx=-1;renderLabelList();
   layoutZones=[];editingZoneIdx=-1;renderZoneList();
+  freeAreas=[];freeTexts=[];libreSel=null;freeTextBoxes=[];renderLibreList();
   document.querySelectorAll('.suc-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('enterBtn').disabled=true;
   document.getElementById('enterBtn').textContent='Elegí una sucursal';
@@ -1707,7 +1794,7 @@ const SNAP_PX=14;
 function snapToVertex(wx,wy){
   let best=null,bestDist=Infinity;
   const[cx,cy]=toS(wx,wy);
-  areas.forEach(a=>{a.pts.forEach(p=>{const[sx,sy]=toS(p[0],p[1]);const d=Math.hypot(sx-cx,sy-cy);if(d<SNAP_PX&&d<bestDist){bestDist=d;best=p;}});});
+  (MODO==='libre'?freeAreas:areas).forEach(a=>{a.pts.forEach(p=>{const[sx,sy]=toS(p[0],p[1]);const d=Math.hypot(sx-cx,sy-cy);if(d<SNAP_PX&&d<bestDist){bestDist=d;best=p;}});});
   curPts.forEach(p=>{const[sx,sy]=toS(p[0],p[1]);const d=Math.hypot(sx-cx,sy-cy);if(d<SNAP_PX&&d<bestDist){bestDist=d;best=p;}});
   return best?[best[0],best[1]]:null;
 }
@@ -1761,10 +1848,12 @@ function render(){
       ctx.fillStyle='#121718';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(dispLabel,lx,ly-fs*0.9);
     });
   });
+  if(MODO==='libre') drawLibreShapes();
   DXF.polys.forEach(p=>{if(!p.pts||p.pts.length<2) return;ctx.beginPath();p.pts.forEach((pt,i)=>{const[sx,sy]=toS(pt[0],pt[1]);i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);});if(p.closed) ctx.closePath();const ref=p.layer==='REFERENCIA';ctx.strokeStyle=ref?'#c6cfd2':p.layer==='Contorno'?'#1a1a1a':'#2a3a3b';ctx.lineWidth=ref?0.8:(p.pts.length===4&&p.closed)?0.6:1.3;ctx.setLineDash([]);ctx.stroke();});
   DXF.lines.forEach(l=>{const[lx1,ly1]=toS(l.x1,l.y1),[lx2,ly2]=toS(l.x2,l.y2);ctx.beginPath();ctx.moveTo(lx1,ly1);ctx.lineTo(lx2,ly2);const ref=l.layer==='REFERENCIA';ctx.strokeStyle=ref?'#c6cfd2':'#2a3a3b';ctx.lineWidth=ref?0.8:1;ctx.setLineDash([]);ctx.stroke();});
   (DXF.hatches||[]).forEach(h=>{ctx.beginPath();h.loops.forEach(loop=>{loop.forEach((pt,i)=>{const[sx,sy]=toS(pt[0],pt[1]);i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);});ctx.closePath();});ctx.fillStyle='rgba(30,40,40,.55)';ctx.fill('evenodd');});
   areaLabelDraws.forEach(f=>f());
+  if(MODO==='libre') drawLibreLabels();
   if(MODO==='layout') layoutZones.forEach(z=>{
     if(!z.pts||z.pts.length<3) return;
     const col=ZONE_COLORS[z.tipo]||ZONE_COLORS.especial;
@@ -1963,7 +2052,7 @@ async function saveModal(){
   updateList();saveAreas();render();
 }
 
-function saveAreas(){if(!currentSuc)return;const key=currentFloor?`areas_${currentSuc.code}_${currentFloor.id}`:`areas_${currentSuc.code}`;localStorage.setItem(key,JSON.stringify(areas));if(window.filterSucursales)window.filterSucursales(document.getElementById('sucSearch')?.value||'');}
+function saveAreas(){if(!currentSuc||MODO==='libre')return;const key=currentFloor?`areas_${currentSuc.code}_${currentFloor.id}`:`areas_${currentSuc.code}`;localStorage.setItem(key,JSON.stringify(areas));if(window.filterSucursales)window.filterSucursales(document.getElementById('sucSearch')?.value||'');}
   
 function closeModal(cancel){if(cancel) curPts=[];pendingPts=null;editingIdx=-1;canvas._snapPt=null;document.getElementById('modalBg').style.display='none';render();}
 
@@ -2107,8 +2196,242 @@ async function deleteZoneDirect(i){
   saveLayoutZones();renderZoneList();render();
 }
 
-canvas.addEventListener('click',e=>{if(panning||panMode&&panning) return;if(panMode) return;if(mode==='draw'){const[wx,wy]=toW(e.offsetX,e.offsetY);const snap=snapToVertex(wx,wy);curPts.push(snap||[wx,wy]);canvas._snapPt=null;render();}else if(mode==='label'){if(justDraggedLabel){justDraggedLabel=false;return;}const[wx,wy]=toW(e.offsetX,e.offsetY);openLabelModal([wx,wy]);}else{const[wx,wy]=toW(e.offsetX,e.offsetY);let found=null;for(let i=areas.length-1;i>=0;i--){if(pip([wx,wy],areas[i].pts)){found=i;break;}}selectedArea=found;updateList();render();}});
-canvas.addEventListener('dblclick',e=>{if(panMode||mode!=='draw') return;if(curPts.length<3){curPts=[];render();return;}const pts=[...curPts];curPts=[];canvas._snapPt=null;if(MODO==='layout'){openZoneModal(pts);}else{openModal(pts,null,null);}});
+// ── Marcado libre ──────────────────────────────────────────────────────────
+// Áreas y textos libres sobre el plano, sin actividades ni costeo: cada área
+// lleva un título, una descripción opcional y un color elegido a mano; cada
+// texto es un rótulo suelto en un punto del plano. Se guardan por sucursal y
+// piso en una clave propia (libre_<suc>_<piso>) para no mezclarse con las
+// áreas de costeo ni con las anotaciones de layout.
+let freeAreas=[],freeTexts=[],libreSel=null; // libreSel: {k:'area'|'text', i}
+let libreEdit=null;      // modal abierto: {k, i (-1 = nuevo), geom, color}
+let freeTextBoxes=[];    // caja en pantalla de cada texto (para clic y arrastre)
+let lastTextColor='#121718';
+const LIBRE_COLORS=[...AREA_COLORS,'#121718'];
+function libreKey(code,fid){return `libre_${code}_${fid}`;}
+function readLibre(code,fid){
+  try{
+    const d=JSON.parse(localStorage.getItem(libreKey(code,fid))||'null');
+    if(d) return {areas:Array.isArray(d.areas)?d.areas:[],textos:Array.isArray(d.textos)?d.textos:[]};
+  }catch(e){}
+  return {areas:[],textos:[]};
+}
+function loadLibre(){
+  const d=currentSuc&&currentFloor?readLibre(currentSuc.code,currentFloor.id):{areas:[],textos:[]};
+  freeAreas=d.areas;freeTexts=d.textos;libreSel=null;libreEdit=null;
+  renderLibreList();
+}
+function saveLibre(){
+  if(!currentSuc||!currentFloor) return;
+  const k=libreKey(currentSuc.code,currentFloor.id);
+  if(!freeAreas.length&&!freeTexts.length) localStorage.removeItem(k);
+  else localStorage.setItem(k,JSON.stringify({areas:freeAreas,textos:freeTexts}));
+  if(window.filterSucursales) window.filterSucursales(document.getElementById('sucSearch')?.value||'');
+}
+// Cuántas cosas hay guardadas en un piso, según la función elegida (para los
+// contadores de la lista de sucursales y del selector de piso).
+function savedCount(code,fid){
+  if(MODO==='libre'){const d=readLibre(code,fid);return d.areas.length+d.textos.length;}
+  try{const d=localStorage.getItem(`areas_${code}_${fid}`);return d?JSON.parse(d).length:0;}catch(e){return 0;}
+}
+function savedNoun(n){
+  if(MODO==='libre') return n?`${n} marca${n>1?'s':''}`:'Sin marcas';
+  return n?`${n} área${n>1?'s':''}`:'Sin áreas';
+}
+
+function renderLibreList(){
+  const al=document.getElementById('libreAreaList'),tl=document.getElementById('libreTextList');
+  if(!al) return;
+  document.getElementById('libreAreaCount').textContent=freeAreas.length;
+  document.getElementById('libreTextCount').textContent=freeTexts.length;
+  const isSel=(k,i)=>libreSel&&libreSel.k===k&&libreSel.i===i;
+  al.innerHTML=freeAreas.length?freeAreas.map((a,i)=>`<div class="libre-item${isSel('area',i)?' selected':''}" role="button" tabindex="0" aria-pressed="${isSel('area',i)}" onclick="selectLibre('area',${i})" ondblclick="openLibreModal('area',${i})" onkeydown="if(event.key==='Enter'){event.preventDefault();openLibreModal('area',${i})}">`
+    +`<div class="scolor-dot" style="background:${a.color}"></div>`
+    +`<div class="libre-item-main"><div class="libre-item-title" title="${escHtml(a.title)}">${escHtml(a.title)}</div>${a.desc?`<div class="libre-item-desc" title="${escHtml(a.desc)}">${escHtml(a.desc)}</div>`:''}</div>`
+    +`<div class="sarea-badge">${fmtM2(a.totalArea)}</div>`
+    +`<button type="button" class="sdel sedit" onclick="event.stopPropagation();openLibreModal('area',${i})" aria-label="Editar área">${ICONS.edit}</button>`
+    +`<button type="button" class="sdel" onclick="event.stopPropagation();deleteLibre('area',${i})" aria-label="Eliminar área">${ICONS.trash}</button></div>`).join('')
+    :'<div class="list-empty" style="padding:8px 4px 4px;text-align:left">Todavía no hay áreas. Dibujá un polígono (P) o un rectángulo (R) sobre el plano.</div>';
+  tl.innerHTML=freeTexts.length?freeTexts.map((t,i)=>`<div class="libre-item${isSel('text',i)?' selected':''}" role="button" tabindex="0" aria-pressed="${isSel('text',i)}" onclick="selectLibre('text',${i})" ondblclick="openLibreModal('text',${i})" onkeydown="if(event.key==='Enter'){event.preventDefault();openLibreModal('text',${i})}">`
+    +`<div class="libre-txt-ico" style="color:${t.color}" aria-hidden="true">T</div>`
+    +`<div class="libre-item-main"><div class="libre-item-title" title="${escHtml(t.text)}">${escHtml(t.text)}</div></div>`
+    +`<button type="button" class="sdel sedit" onclick="event.stopPropagation();openLibreModal('text',${i})" aria-label="Editar texto">${ICONS.edit}</button>`
+    +`<button type="button" class="sdel" onclick="event.stopPropagation();deleteLibre('text',${i})" aria-label="Eliminar texto">${ICONS.trash}</button></div>`).join('')
+    :'<div class="list-empty" style="padding:8px 4px 4px;text-align:left">Todavía no hay textos. Elegí la herramienta Texto (E) y hacé clic en el plano.</div>';
+  document.getElementById('libreTot').textContent=fmtM2(freeAreas.reduce((s,a)=>s+(a.totalArea||0),0),2);
+  document.getElementById('libreN').textContent=`${freeAreas.length} · ${freeTexts.length}`;
+}
+function selectLibre(k,i){
+  libreSel=(libreSel&&libreSel.k===k&&libreSel.i===i)?null:{k,i};
+  renderLibreList();render();
+}
+async function deleteLibre(k,i){
+  const it=k==='area'?freeAreas[i]:freeTexts[i];if(!it) return;
+  const name=k==='area'?it.title:it.text;
+  if(!await uiConfirm(k==='area'?fmtM2(it.totalArea)+'. No se puede deshacer.':'No se puede deshacer.',{title:`¿Eliminar ${k==='area'?'el área':'el texto'} “${name}”?`,ok:'Eliminar'})) return;
+  (k==='area'?freeAreas:freeTexts).splice(i,1);
+  libreSel=null;saveLibre();renderLibreList();render();
+}
+async function limpiarLibre(){
+  if(!freeAreas.length&&!freeTexts.length){toast('No hay nada marcado en este piso.','info');return;}
+  if(!await uiConfirm(`${freeAreas.length} área(s) y ${freeTexts.length} texto(s) de este piso. No se puede deshacer.`,{title:'¿Borrar todo lo marcado en el piso?',ok:'Borrar todo'})) return;
+  freeAreas=[];freeTexts=[];libreSel=null;saveLibre();renderLibreList();render();
+}
+
+// Modal único para áreas y textos: kind 'area' | 'text'; idx -1 = nuevo.
+// geom: los vértices del área nueva o el punto [x,y] del texto nuevo.
+function openLibreModal(kind,idx,geom){
+  const isArea=kind==='area';
+  idx=(idx===undefined||idx===null)?-1:idx;
+  const ex=idx>=0?(isArea?freeAreas[idx]:freeTexts[idx]):null;
+  if(idx>=0&&!ex) return;
+  libreEdit={k:kind,i:idx,geom:geom||null,color:ex?ex.color:(isArea?AREA_COLORS[freeAreas.length%AREA_COLORS.length]:lastTextColor)};
+  document.getElementById('libreModalTitle').textContent=isArea?(ex?'Editar área':'Nueva área'):(ex?'Editar texto':'Nuevo texto');
+  const sub=document.getElementById('libreModalSub');
+  sub.textContent=isArea?'Superficie: '+fmtM2(ex?ex.totalArea:polyArea(geom),2):'';
+  sub.style.display=isArea?'':'none';
+  document.getElementById('libreTituloLbl').textContent=isArea?'Título':'Texto';
+  const inp=document.getElementById('libreTitulo');
+  inp.placeholder=isArea?'Ej: Depósito de devoluciones':'Ej: Pasillo 4, H: 6,5 m…';
+  inp.value=ex?(isArea?ex.title:ex.text):'';
+  document.getElementById('libreDescWrap').style.display=isArea?'':'none';
+  document.getElementById('libreDesc').value=ex&&isArea?(ex.desc||''):'';
+  document.getElementById('libreDeleteBtn').style.display=ex?'block':'none';
+  document.getElementById('libreSaveBtn').textContent=isArea?'Guardar área':'Guardar texto';
+  renderLibreSwatches();
+  document.getElementById('libreModalBg').style.display='flex';
+}
+function renderLibreSwatches(){
+  const c=(libreEdit.color||'').toLowerCase();
+  const inPal=LIBRE_COLORS.some(x=>x.toLowerCase()===c);
+  document.getElementById('libreSwatches').innerHTML=LIBRE_COLORS.map(x=>`<button type="button" class="swatch${x.toLowerCase()===c?' on':''}" data-c="${x}" role="radio" aria-checked="${x.toLowerCase()===c}" aria-label="Color ${x}" style="background:${x}" onclick="pickLibreColor('${x}')"></button>`).join('')
+    +`<label class="swatch-custom${inPal?'':' on'}" title="Otro color"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(c)?c:'#1fb3bc'}" aria-label="Elegir otro color" oninput="pickLibreColor(this.value,true)"></label>`;
+}
+// Se actualizan las clases en vez de redibujar, para no cerrar el selector de
+// color del navegador mientras se arrastra.
+function pickLibreColor(c,custom){
+  if(!libreEdit) return;
+  libreEdit.color=c;
+  const lc=c.toLowerCase();
+  let inPal=false;
+  document.querySelectorAll('#libreSwatches .swatch').forEach(b=>{const on=!custom&&b.dataset.c.toLowerCase()===lc;if(on)inPal=true;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+  document.querySelector('#libreSwatches .swatch-custom')?.classList.toggle('on',!inPal);
+}
+function closeLibreModal(){
+  const bg=document.getElementById('libreModalBg');
+  // Soltar el foco del campo antes de ocultarlo: si no, los atajos (P, R, E…)
+  // se pierden hasta que el navegador lo mueve solo.
+  if(bg.contains(document.activeElement)) document.activeElement.blur();
+  bg.style.display='none';
+  libreEdit=null;curPts=[];canvas._snapPt=null;render();
+}
+function saveLibreModal(){
+  if(!libreEdit) return;
+  const {k,i,geom,color}=libreEdit;
+  const inp=document.getElementById('libreTitulo');
+  const t=inp.value.trim();
+  if(!t){toast(k==='area'?'Escribí un título para el área.':'Escribí el texto.','error');inp.focus();return;}
+  if(k==='area'){
+    const desc=document.getElementById('libreDesc').value.trim();
+    if(i>=0) freeAreas[i]={...freeAreas[i],title:t,desc,color};
+    else if(geom){freeAreas.push({pts:geom,title:t,desc,color,totalArea:polyArea(geom)});libreSel={k:'area',i:freeAreas.length-1};}
+  }else{
+    if(i>=0) freeTexts[i]={...freeTexts[i],text:t,color};
+    else if(geom) freeTexts.push({x:geom[0],y:geom[1],text:t,color});
+    lastTextColor=color;
+  }
+  saveLibre();renderLibreList();
+  closeLibreModal();
+}
+function deleteCurrentLibre(){
+  if(!libreEdit||libreEdit.i<0) return;
+  (libreEdit.k==='area'?freeAreas:freeTexts).splice(libreEdit.i,1);
+  libreSel=null;saveLibre();renderLibreList();
+  closeLibreModal();
+}
+
+// Dibujo en el canvas. Los rellenos van antes que las líneas del plano y los
+// rótulos después, igual que las áreas de costeo.
+function drawLibreShapes(){
+  freeAreas.forEach((a,i)=>{
+    const sel=libreSel&&libreSel.k==='area'&&libreSel.i===i;
+    ctx.beginPath();a.pts.forEach((p,j)=>{const[sx,sy]=toS(p[0],p[1]);j?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);});ctx.closePath();
+    ctx.fillStyle=a.color+'40';ctx.fill();
+    if(sel){ctx.strokeStyle=a.color+'55';ctx.lineWidth=10;ctx.stroke();}
+    ctx.strokeStyle=a.color;ctx.lineWidth=sel?3:2;ctx.setLineDash([]);ctx.stroke();
+  });
+}
+function fitCanvasText(text,maxW,fs,weight){
+  ctx.font=`${weight} ${fs}px 'Geist',system-ui,sans-serif`;
+  let out=text,tw=ctx.measureText(out).width;
+  if(tw>maxW){
+    while(out.length>1&&ctx.measureText(out+'…').width>maxW) out=out.slice(0,-1);
+    out+='…';tw=ctx.measureText(out).width;
+  }
+  return [out,tw];
+}
+function drawLibreLabels(){
+  freeAreas.forEach(a=>{
+    const spts=a.pts.map(p=>toS(p[0],p[1]));
+    const sminX=Math.min(...spts.map(p=>p[0])),smaxX=Math.max(...spts.map(p=>p[0]));
+    const sminY=Math.min(...spts.map(p=>p[1])),smaxY=Math.max(...spts.map(p=>p[1]));
+    const maxW=Math.max(24,(smaxX-sminX)-16);
+    let fs=Math.max(10,Math.min(14,scale*6));
+    ctx.font=`600 ${fs}px 'Geist',system-ui,sans-serif`;
+    while(ctx.measureText(a.title).width>maxW&&fs>8){fs-=0.5;ctx.font=`600 ${fs}px 'Geist',system-ui,sans-serif`;}
+    const [title,tw]=fitCanvasText(a.title,maxW,fs,600);
+    const fs2=Math.max(8,fs*0.78);
+    const m2=fmtM2(a.totalArea);
+    ctx.font=`500 ${fs2}px 'Geist',system-ui,sans-serif`;
+    const mw=ctx.measureText(m2).width;
+    const two=(smaxY-sminY)>fs*3.4&&mw<=maxW;
+    const bw=Math.max(tw,two?mw:0),bh=two?fs+fs2+12:fs+8;
+    const[lxw,lyw]=labelPoint(a.pts);
+    let[lx,ly]=toS(lxw,lyw);
+    lx=Math.max(sminX+bw/2+6,Math.min(smaxX-bw/2-6,lx));
+    ly=Math.max(sminY+bh/2+2,Math.min(smaxY-bh/2-2,ly));
+    ctx.fillStyle='#ffffff';
+    ctx.beginPath();ctx.roundRect(lx-bw/2-6,ly-bh/2,bw+12,bh,4);ctx.fill();
+    ctx.strokeStyle=a.color;ctx.lineWidth=1.5;ctx.setLineDash([]);ctx.stroke();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=`600 ${fs}px 'Geist',system-ui,sans-serif`;ctx.fillStyle='#121718';
+    if(two){
+      ctx.fillText(title,lx,ly-bh/2+4+fs/2+1);
+      ctx.font=`500 ${fs2}px 'Geist',system-ui,sans-serif`;ctx.fillStyle='#5a6a6b';
+      ctx.fillText(m2,lx,ly+bh/2-4-fs2/2);
+    }else ctx.fillText(title,lx,ly+0.5);
+  });
+  freeTextBoxes=freeTexts.map((t,i)=>{
+    const sel=libreSel&&libreSel.k==='text'&&libreSel.i===i;
+    const[x,y]=toS(t.x,t.y);
+    const fs=13;
+    ctx.font=`650 ${fs}px 'Geist',system-ui,sans-serif`;
+    const tw=ctx.measureText(t.text).width,w=tw+14,h=fs+10;
+    ctx.fillStyle='#ffffff';
+    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,5);ctx.fill();
+    if(sel){ctx.strokeStyle=t.color+'55';ctx.lineWidth=6;ctx.stroke();}
+    ctx.strokeStyle=t.color;ctx.lineWidth=sel?2:1.2;ctx.setLineDash([]);ctx.stroke();
+    ctx.fillStyle=t.color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.text,x,y+0.5);
+    return [x-w/2,y-h/2,x+w/2,y+h/2];
+  });
+}
+function hitLibreText(sx,sy){
+  for(let i=freeTextBoxes.length-1;i>=0;i--){const b=freeTextBoxes[i];if(b&&sx>=b[0]-3&&sx<=b[2]+3&&sy>=b[1]-3&&sy<=b[3]+3) return i;}
+  return -1;
+}
+function hitLibreArea(wx,wy){
+  for(let i=freeAreas.length-1;i>=0;i--){if(pip([wx,wy],freeAreas[i].pts)) return i;}
+  return -1;
+}
+// Etiquetas que se arrastran con la herramienta Etiqueta/Texto, según el modo.
+function dragLabels(){return MODO==='libre'?freeTexts:layoutLabels;}
+function hitDragLabel(sx,sy){
+  if(MODO==='libre') return hitLibreText(sx,sy);
+  for(let i=layoutLabels.length-1;i>=0;i--){const[lx,ly]=toS(layoutLabels[i].x,layoutLabels[i].y);if(Math.hypot(sx-lx,sy-ly)<10) return i;}
+  return -1;
+}
+
+canvas.addEventListener('click',e=>{if(panning||panMode&&panning) return;if(panMode) return;if(mode==='draw'){const[wx,wy]=toW(e.offsetX,e.offsetY);const snap=snapToVertex(wx,wy);curPts.push(snap||[wx,wy]);canvas._snapPt=null;render();}else if(mode==='label'){if(justDraggedLabel){justDraggedLabel=false;return;}const[wx,wy]=toW(e.offsetX,e.offsetY);if(MODO==='libre') openLibreModal('text',-1,[wx,wy]); else openLabelModal([wx,wy]);}else{const[wx,wy]=toW(e.offsetX,e.offsetY);let found=null;for(let i=areas.length-1;i>=0;i--){if(pip([wx,wy],areas[i].pts)){found=i;break;}}selectedArea=found;updateList();render();}});
+canvas.addEventListener('dblclick',e=>{if(panMode||mode!=='draw') return;if(curPts.length<3){curPts=[];render();return;}const pts=[...curPts];curPts=[];canvas._snapPt=null;if(MODO==='layout'){openZoneModal(pts);}else if(MODO==='libre'){openLibreModal('area',-1,pts);}else{openModal(pts,null,null);}});
 canvas.addEventListener('mousemove',e=>{if(!DXF) return;const[wx,wy]=toW(e.offsetX,e.offsetY);const bb=DXF.bbox;
 document.getElementById('coords').textContent='x '+NF1.format(wx-bb.min_x)+' m · y '+NF1.format(wy-bb.min_y)+' m';
 if(mode==='rect'&&rectStart){const rw=Math.abs(wx-rectStart[0]),rh=Math.abs(wy-rectStart[1]);document.getElementById('rectArea').textContent=fmtM2(rw*rh);document.getElementById('rectArea').style.display='block';}
@@ -2116,12 +2439,21 @@ else{document.getElementById('rectArea').style.display='none';}
 if(panning&&panStart){ox=panOff[0]+(e.clientX-panStart[0]);oy=panOff[1]+(e.clientY-panStart[1]);render();}
 if(draggingLabelIdx>=0){
   if(!labelDragMoved&&labelDragStart&&Math.hypot(e.clientX-labelDragStart[0],e.clientY-labelDragStart[1])>3) labelDragMoved=true;
-  if(labelDragMoved){layoutLabels[draggingLabelIdx].x=wx;layoutLabels[draggingLabelIdx].y=wy;render();}
+  if(labelDragMoved){const L=dragLabels()[draggingLabelIdx];if(L){L.x=wx;L.y=wy;}render();}
 }
 if(mode==='draw'&&!panMode){const snap=snapToVertex(wx,wy);canvas._snapPt=snap||null;render();canvas.style.cursor=snap?'cell':'crosshair';}
 else if(mode==='rect'&&rectStart){rectCurrent=[wx,wy];render();}
 const tip=document.getElementById('areaTooltip');
-if(!panning&&curPts.length===0&&!rectStart&&document.getElementById('modalBg').style.display==='none'){
+if(MODO==='libre'){
+  const ai=(!panning&&curPts.length===0&&!rectStart&&draggingLabelIdx<0&&!anyModalOpen()&&hitLibreText(e.offsetX,e.offsetY)<0)?hitLibreArea(wx,wy):-1;
+  if(ai>=0){
+    const a=freeAreas[ai];
+    tip.innerHTML=`<div class="tip-title"><i style="background:${a.color}"></i>${escHtml(a.title)}</div><div class="tip-total">${fmtM2(a.totalArea,2)}</div>`+(a.desc?`<div class="tip-obs" style="white-space:pre-line">${escHtml(a.desc)}</div>`:'');
+    tip.style.display='block';
+    tip.style.left=Math.min(e.clientX+16,window.innerWidth-270)+'px';
+    tip.style.top=Math.min(e.clientY+16,window.innerHeight-tip.offsetHeight-10)+'px';
+  }else tip.style.display='none';
+}else if(!panning&&curPts.length===0&&!rectStart&&document.getElementById('modalBg').style.display==='none'){
   let hov=null;for(let i=areas.length-1;i>=0;i--){if(pip([wx,wy],areas[i].pts)){hov=i;break;}}
   if(hov!==null){
     const a=areas[hov];
@@ -2143,8 +2475,7 @@ if(!panning&&curPts.length===0&&!rectStart&&document.getElementById('modalBg').s
 canvas.addEventListener('mousedown',e=>{
   if(panMode||e.button===1){panning=true;panStart=[e.clientX,e.clientY];panOff=[ox,oy];canvas.style.cursor='grabbing';}
   else if(mode==='label'){
-    let found=-1;
-    for(let i=layoutLabels.length-1;i>=0;i--){const[sx,sy]=toS(layoutLabels[i].x,layoutLabels[i].y);if(Math.hypot(e.offsetX-sx,e.offsetY-sy)<10){found=i;break;}}
+    const found=hitDragLabel(e.offsetX,e.offsetY);
     if(found>=0){draggingLabelIdx=found;labelDragMoved=false;labelDragStart=[e.clientX,e.clientY];canvas.style.cursor='grabbing';}
   }
   else if(mode==='rect'){const[wx,wy]=toW(e.offsetX,e.offsetY);rectStart=[wx,wy];rectCurrent=[wx,wy];}
@@ -2152,8 +2483,13 @@ canvas.addEventListener('mousedown',e=>{
 canvas.addEventListener('mouseup',e=>{
   if(draggingLabelIdx>=0){
     justDraggedLabel=true;
-    if(labelDragMoved){saveLayoutLabels();renderLabelList();render();}
-    else openLabelModal(null,draggingLabelIdx);
+    if(MODO==='libre'){
+      if(labelDragMoved){saveLibre();renderLibreList();render();}
+      else openLibreModal('text',draggingLabelIdx);
+    }else{
+      if(labelDragMoved){saveLayoutLabels();renderLabelList();render();}
+      else openLabelModal(null,draggingLabelIdx);
+    }
     draggingLabelIdx=-1;labelDragMoved=false;labelDragStart=null;
     canvas.style.cursor='crosshair';
   }
@@ -2163,9 +2499,14 @@ canvas.addEventListener('mouseup',e=>{
     const y0=Math.min(rectStart[1],wy),y1=Math.max(rectStart[1],wy);
     if(Math.abs(x1-x0)>0.1&&Math.abs(y1-y0)>0.1){
       const pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
-      if(MODO==='layout') openZoneModal(pts);else openModal(pts,null,null);
+      if(MODO==='layout') openZoneModal(pts);else if(MODO==='libre') openLibreModal('area',-1,pts);else openModal(pts,null,null);
     }
     rectStart=null;rectCurrent=null;document.getElementById('rectArea').style.display='none';render();
+  }
+  if(MODO==='libre'&&panMode&&panStart&&e.button===0&&Math.hypot(e.clientX-panStart[0],e.clientY-panStart[1])<4){
+    const ti=hitLibreText(e.offsetX,e.offsetY);
+    if(ti>=0) openLibreModal('text',ti);
+    else{const[wx,wy]=toW(e.offsetX,e.offsetY);const ai=hitLibreArea(wx,wy);if(ai>=0) openLibreModal('area',ai);}
   }
   setTimeout(()=>panning=false,10);
   canvas.style.cursor=panMode?'grab':(mode==='draw'||mode==='rect'||mode==='label'?'crosshair':'default');
@@ -2181,14 +2522,14 @@ document.addEventListener('keydown',e=>{if(!DXF||document.getElementById('app').
     if(k==='p'){setMode('draw');return;}
     if(k==='r'){setMode('rect');return;}
     if(k==='h'){setMode('pan');return;}
-    if(k==='e'&&MODO==='layout'){setMode('label');return;}
+    if(k==='e'&&(MODO==='layout'||MODO==='libre')){setMode('label');return;}
     if(k==='f'){resetView();return;}
     if(e.key==='+'||e.key==='='){zoom(1.2);return;}
     if(e.key==='-'||e.key==='_'){zoom(0.83);return;}
   }
   if(e.code==='Space'&&e.target.closest&&e.target.closest('button')) return;
   if(e.code==='Space'&&e.repeat){e.preventDefault();return;}
-  if(e.code==='Space'&&mode!=='pan'){e.preventDefault();modeBeforeSpace=mode;setMode('pan');}if(e.code==='Escape'){curPts=[];canvas._snapPt=null;selectedArea=null;updateList();render();}if((e.code==='Delete'||e.code==='Backspace')&&selectedArea!==null&&document.getElementById('modalBg').style.display==='none') deleteArea(selectedArea);if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();const modalOpen=document.getElementById('modalBg').style.display!=='none';if(modalOpen&&editingIdx===-1){curPts=pendingPts?[...pendingPts]:[];closeModal(false);}else if(curPts.length>0){undoVertex();}else if(areas.length>0){areas.pop();selectedArea=null;updateList();saveAreas();render();}}});
+  if(e.code==='Space'&&mode!=='pan'){e.preventDefault();modeBeforeSpace=mode;setMode('pan');}if(e.code==='Escape'){curPts=[];canvas._snapPt=null;selectedArea=null;if(libreSel){libreSel=null;renderLibreList();}updateList();render();}if((e.code==='Delete'||e.code==='Backspace')&&MODO==='libre'&&libreSel){deleteLibre(libreSel.k,libreSel.i);return;}if((e.code==='Delete'||e.code==='Backspace')&&selectedArea!==null&&document.getElementById('modalBg').style.display==='none') deleteArea(selectedArea);if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();const modalOpen=document.getElementById('modalBg').style.display!=='none';if(modalOpen&&editingIdx===-1){curPts=pendingPts?[...pendingPts]:[];closeModal(false);}else if(curPts.length>0){undoVertex();}else if(areas.length>0){areas.pop();selectedArea=null;updateList();saveAreas();render();}}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'&&modeBeforeSpace){setMode(modeBeforeSpace||(MODO==='layout'?'label':'draw'));modeBeforeSpace=null;}});
 
 function setMode(m){
@@ -2201,14 +2542,16 @@ function setMode(m){
   document.getElementById('btnPan').classList.toggle('active-tool',m==='pan');
   document.getElementById('btnLabel')?.classList.toggle('active-tool',m==='label');
   canvas.style.cursor=m==='pan'?'grab':m==='draw'||m==='rect'||m==='label'?'crosshair':'default';
-  const lastStep=MODO==='layout'?'3. Elegí tipo y guardá':'3. Asigná actividades y %';
+  const libre=MODO==='libre';
+  const lastStep=MODO==='layout'?'3. Elegí tipo y guardá':libre?'3. Poné título y color':'3. Asigná actividades y %';
   const TOOL_ICO={draw:document.getElementById('btnD').innerHTML,rect:document.getElementById('btnR').innerHTML,pan:document.getElementById('btnPan').innerHTML,label:document.getElementById('btnLabel').innerHTML};
   const what=MODO==='layout'?'la zona':'el área';
   const steps=m==='draw'?['Clic para marcar cada vértice','Doble clic para cerrar '+what,lastStep.replace(/^3\. /,'')]
     :m==='rect'?['Clic y arrastrá sobre el plano','Soltá para cerrar '+what,lastStep.replace(/^3\. /,'')]
-    :m==='label'?['Clic en el plano para poner una etiqueta','Arrastrá una etiqueta para moverla','Clic sobre ella para editarla']
+    :m==='label'?(libre?['Clic en el plano para poner un texto','Arrastrá un texto para moverlo','Clic sobre él para editarlo']:['Clic en el plano para poner una etiqueta','Arrastrá una etiqueta para moverla','Clic sobre ella para editarla'])
+    :libre?['Clic y arrastrá para mover el plano','Clic en un área o texto para editarlo','Rueda del mouse para hacer zoom']
     :['Clic y arrastrá para mover el plano','Rueda del mouse para hacer zoom','Mantené Espacio para mover desde otra herramienta'];
-  const title=m==='draw'?'Polígono':m==='rect'?'Rectángulo':m==='label'?'Etiqueta':'Mover';
+  const title=m==='draw'?'Polígono':m==='rect'?'Rectángulo':m==='label'?(libre?'Texto':'Etiqueta'):'Mover';
   document.getElementById('instrTxt').innerHTML=`<span class="instr-ico">${TOOL_ICO[m]||''}</span><strong>${title}</strong><ol>${steps.map(t=>`<li>${t}</li>`).join('')}</ol>`;
   updateList();render();
 }
@@ -2748,6 +3091,361 @@ async function exportXLSX(){
   }
 
   const fname='BASE_'+(suc||'SUC')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  const buf=await wb.xlsx.writeBuffer();
+  downloadBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname);
+  toast('Excel exportado: '+fname,'success');
+}
+
+// ── Marcado libre: exportaciones (.svg y Excel) ────────────────────────────
+// Cada área recibe un número (1, 2, 3…) a lo largo de todos los pisos: es el
+// mismo en la tabla del Excel, en la lista del .svg y, cuando el título no
+// entra dentro del área, es lo que se escribe en el plano.
+async function collectLibreData(){
+  saveLibre();
+  const floors=(currentSuc&&MULTI_FLOOR[currentSuc.code])||[];
+  const out=[];
+  floors.forEach(f=>{
+    const d=(currentFloor&&f.id===currentFloor.id)?{areas:freeAreas,textos:freeTexts}:readLibre(currentSuc.code,f.id);
+    if(d.areas.length||d.textos.length) out.push({floor:f,dxf:null,areas:d.areas,textos:d.textos});
+  });
+  let n=0,gi=0,ti=0;
+  out.forEach(fd=>{
+    fd.items=fd.areas.map(a=>({a,n:++n,gi:gi++}));
+    fd.texts=fd.textos.map(t=>({t,ti:ti++}));
+    delete fd.areas;delete fd.textos;
+  });
+  try{
+    for(const fd of out){if(!fd.dxf) fd.dxf=await loadFloorDXF(fd.floor);}
+  }catch(e){
+    toast('No se pudo cargar el plano de uno de los pisos ('+e.message+'). Revisá la conexión y probá de nuevo.','error');
+    return null;
+  }
+  return out;
+}
+// Dibuja un piso (plano + áreas con su título + textos) dentro de `box`.
+function libreMarkup(dxf,fd,box,o={}){
+  const base=planMarkup(dxf,[],box,o);
+  const pad=o.pad??20,aw=o.areaW??2,fsMin=o.fsMin??7,fsMax=o.fsMax??16,tfs=o.textFs??11,interactive=!!o.interactive;
+  const bb=dxf.bbox;
+  const dxfW=bb.max_x-bb.min_x||1,dxfH=bb.max_y-bb.min_y||1;
+  const sc=Math.min((box.w-pad*2)/dxfW,(box.h-pad*2)/dxfH);
+  const ox=box.x+pad+(box.w-pad*2-dxfW*sc)/2,oy=box.y+pad+(box.h-pad*2-dxfH*sc)/2;
+  const sx=wx=>ox+(wx-bb.min_x)*sc,sy=wy=>oy+(bb.max_y-wy)*sc;
+  const f=v=>v.toFixed(1);
+  const CW=0.6; // ancho aprox. de un caracter en negrita, relativo al tamaño de letra
+  const FONT='font-family="Arial,Helvetica,sans-serif"';
+  let polys='',labels='',texts='';
+  fd.items.forEach(({a,n,gi})=>{
+    const pts=a.pts.map(p=>`${f(sx(p[0]))},${f(sy(p[1]))}`).join(' ');
+    polys+=interactive
+      ?`<polygon class="area-poly" id="area-${gi}" data-idx="${gi}" points="${pts}" fill="${a.color}" fill-opacity="0.25" stroke="${a.color}" stroke-width="${aw}"/>`
+      :`<polygon points="${pts}" fill="${a.color}" fill-opacity="0.3" stroke="${a.color}" stroke-width="${aw}"/>`;
+    const xs=a.pts.map(p=>sx(p[0])),ys=a.pts.map(p=>sy(p[1]));
+    const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
+    const fit=t=>Math.min(fsMax,bh*0.42,(bw*0.92)/(t.length*CW+0.8));
+    let label=a.title||String(n),fs=fit(label);
+    if(fs<fsMin){label=String(n);fs=Math.max(fsMin,fit(label));}
+    const m2=NF1.format(a.totalArea||0)+' m²',fs2=fs*0.72;
+    const two=bh>fs*3&&bw*0.92>=m2.length*fs2*CW+fs2*0.8;
+    const tw=Math.max(label.length*fs*CW,two?m2.length*fs2*CW:0)+fs*0.8;
+    const th=two?fs*1.25+fs2*1.25+fs*0.3:fs*1.35;
+    const[lxw,lyw]=labelPoint(a.pts);const lx=sx(lxw),ly=sy(lyw);
+    const top=ly-th/2;
+    labels+=`<g id="lbl-${gi}" pointer-events="none"><rect x="${f(lx-tw/2)}" y="${f(top)}" width="${f(tw)}" height="${f(th)}" rx="${f(fs*0.25)}" fill="#fff" stroke="${a.color}" stroke-width="${f(Math.max(1,fs*0.1))}"/>`
+      +(two
+        ?`<text x="${f(lx)}" y="${f(top+fs*0.15+fs*1.0)}" text-anchor="middle" font-size="${f(fs)}" font-weight="700" fill="#1a1a1a" ${FONT}>${escHtml(label)}</text>`
+          +`<text x="${f(lx)}" y="${f(top+th-fs*0.15-fs2*0.3)}" text-anchor="middle" font-size="${f(fs2)}" fill="#5a6a6b" ${FONT}>${m2}</text>`
+        :`<text x="${f(lx)}" y="${f(ly+fs*0.36)}" text-anchor="middle" font-size="${f(fs)}" font-weight="700" fill="#1a1a1a" ${FONT}>${escHtml(label)}</text>`)
+      +`</g>`;
+  });
+  fd.texts.forEach(({t,ti})=>{
+    const x=sx(t.x),y=sy(t.y);
+    const tw=t.text.length*tfs*CW+tfs*1.1,th=tfs*1.6;
+    texts+=`<g id="txt-${ti}" class="free-txt" pointer-events="none"><rect x="${f(x-tw/2)}" y="${f(y-th/2)}" width="${f(tw)}" height="${f(th)}" rx="${f(tfs*0.35)}" fill="#fff" stroke="${t.color}" stroke-width="${f(Math.max(1,tfs*0.09))}"/>`
+      +`<text x="${f(x)}" y="${f(y+tfs*0.36)}" text-anchor="middle" font-size="${f(tfs)}" font-weight="700" fill="${t.color}" ${FONT}>${escHtml(t.text)}</text></g>`;
+  });
+  return base+polys+labels+texts;
+}
+
+async function exportLibreSVG(){
+  if(!checkBeforeExport()) return;
+  const data=await collectLibreData();
+  if(!data) return;
+  if(!data.length){toast('No hay nada marcado para exportar todavía.','info');return;}
+
+  const W=1200,H=760,PANEL=330;
+  const mapX=PANEL,mapW=W-PANEL,mapH=H;
+  const multi=data.length>1;
+  const TABS=multi?34:0;
+  const box={x:mapX,y:TABS,w:mapW,h:mapH-TABS};
+
+  let floorsSVG='';
+  data.forEach((fd,fi)=>{
+    floorsSVG+=`<g id="floor-${fi}"${fi?' style="display:none"':''}>${libreMarkup(fd.dxf,fd,box,{pad:30,fsMin:7,fsMax:16,textFs:10,interactive:true})}</g>`;
+  });
+  let tabsSVG='';
+  if(multi){
+    let tx=mapX+10;
+    data.forEach((fd,fi)=>{
+      const name=floorLabel(fd);
+      const tw=Math.max(70,name.length*7.2+24);
+      tabsSVG+=`<g class="ftab" id="ftab-${fi}" onclick="showFloor(${fi})" style="cursor:pointer"><rect id="ftab-r-${fi}" x="${tx}" y="6" width="${tw.toFixed(0)}" height="24" rx="5" fill="${fi?'#fff':'#1fa8b0'}" stroke="#1fa8b0" stroke-width="1"/>`
+        +`<text id="ftab-t-${fi}" x="${(tx+tw/2).toFixed(0)}" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="${fi?'#1fa8b0':'#fff'}" font-family="Arial,Helvetica,sans-serif">${escHtml(name)}</text></g>`;
+      tx+=tw+6;
+    });
+  }
+
+  const allItems=data.flatMap(fd=>fd.items);
+  const nTexts=data.reduce((s,fd)=>s+fd.texts.length,0);
+  const totalM2=allItems.reduce((s,it)=>s+(it.a.totalArea||0),0);
+  const br=t=>escHtml(t).replace(/\n/g,'<xhtml:br/>');
+
+  let listItems='';
+  data.forEach((fd,fi)=>{
+    const fTot=fd.items.reduce((s,it)=>s+(it.a.totalArea||0),0);
+    listItems+=`<xhtml:div id="flist-${fi}"${fi?' style="display:none"':''}>`;
+    if(multi) listItems+=`<xhtml:div style="font-size:9px;color:#5a6a6b;margin:2px 0 4px">${escHtml(floorLabel(fd))} · ${fTot.toFixed(1)} m²</xhtml:div>`;
+    if(!fd.items.length) listItems+=`<xhtml:div style="font-size:9px;color:#8a9a9b;margin:4px 0">Sin áreas en este piso.</xhtml:div>`;
+    fd.items.forEach(({a,n,gi})=>{
+      const tot=a.totalArea||0;
+      listItems+=`<xhtml:div id="li-${gi}" onmouseenter="hl(${gi},true)" onmouseleave="hl(${gi},false)" style="padding:7px 9px;margin:4px 0;border-radius:6px;background:#fff;font-size:10px;font-family:sans-serif;border:1.5px solid #e8f0f1;border-left:4px solid ${a.color}">`
+        +`<xhtml:div onclick="toggleArea(${gi})" title="Prender / apagar en el plano" style="display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none">`
+        +`<xhtml:div id="chk-${gi}" style="width:13px;height:13px;border-radius:3px;border:1.5px solid ${a.color};background:${a.color};color:#fff;font-size:10px;line-height:13px;text-align:center;flex-shrink:0">✓</xhtml:div>`
+        +`<xhtml:div style="font-weight:800;color:#fff;background:${a.color};border-radius:3px;padding:0 4px;white-space:nowrap">${n}</xhtml:div>`
+        +`<xhtml:div style="font-weight:800;color:#1a1a1a;flex:1;min-width:0">${escHtml(a.title)}</xhtml:div>`
+        +`<xhtml:div style="color:#1a1a1a;font-weight:700;white-space:nowrap">${tot.toFixed(1)} m²</xhtml:div></xhtml:div>`
+        +(a.desc?`<xhtml:div style="color:#5a6a6b;font-size:9px;margin:3px 0 0 20px;line-height:1.45">${br(a.desc)}</xhtml:div>`:'')
+        +`</xhtml:div>`;
+    });
+    if(fd.texts.length){
+      listItems+=`<xhtml:div style="font-size:9px;font-weight:700;color:#5a6a6b;letter-spacing:.06em;text-transform:uppercase;margin:10px 0 2px">Textos</xhtml:div>`;
+      fd.texts.forEach(({t})=>{
+        listItems+=`<xhtml:div style="display:flex;gap:6px;align-items:baseline;padding:3px 9px;font-size:10px;font-family:sans-serif"><xhtml:span style="font-weight:800;color:${t.color}">T</xhtml:span><xhtml:span style="color:#1a1a1a">${escHtml(t.text)}</xhtml:span></xhtml:div>`;
+      });
+    }
+    listItems+=`</xhtml:div>`;
+  });
+
+  const areasData=allItems.map(({a,n})=>({n,title:escHtml(a.title),desc:escHtml(a.desc||''),totalArea:a.totalArea?+a.totalArea.toFixed(2):0,color:a.color}));
+  const areasJSON=JSON.stringify(areasData).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
+  const floorAreaIdx=JSON.stringify(data.map(fd=>fd.items.map(it=>it.gi)));
+  const sucName=escHtml(currentSuc?currentSuc.name:'Plano');
+  const fecha=new Date().toLocaleDateString('es-AR');
+  const btn='cursor:pointer;font-size:9px;font-weight:700;border-radius:4px;padding:2px 6px';
+
+  const svgContent=`<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:sans-serif;background:#f4f6f7">
+<defs><clipPath id="mapClip"><rect x="${mapX}" y="${TABS}" width="${mapW}" height="${mapH-TABS}"/></clipPath></defs>
+<rect x="${mapX}" y="0" width="${mapW}" height="${mapH}" fill="#fff"/>
+<g id="mapG" clip-path="url(#mapClip)">
+  <rect x="${mapX}" y="${TABS}" width="${mapW}" height="${mapH-TABS}" fill="#fff"/>
+  <g id="zoom-group" transform="translate(0,0) scale(1)">${floorsSVG}</g>
+</g>
+${tabsSVG}
+<rect x="0" y="0" width="${PANEL}" height="${H}" fill="#f8fafc" stroke="#d8eef0" stroke-width="1"/>
+<foreignObject x="0" y="0" width="${PANEL}" height="${H}">
+  <xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="width:${PANEL}px;height:${H}px;box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:6px;overflow:hidden">
+    <xhtml:div style="font-weight:800;font-size:14px;color:#1a1a1a">${sucName}</xhtml:div>
+    <xhtml:div style="font-size:10px;color:#5a6a6b">Marcado libre · ${fecha}</xhtml:div>
+    <xhtml:div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px;background:#fff;border:1.5px solid #e8f0f1;border-radius:6px;font-size:10px">
+      <xhtml:span style="color:#5a6a6b">Total marcado${multi?' (todos los pisos)':''}</xhtml:span>
+      <xhtml:span style="font-weight:800;color:#1fa8b0">${totalM2.toFixed(1)} m²</xhtml:span>
+    </xhtml:div>
+    <xhtml:div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <xhtml:div style="font-size:10px;font-weight:700;color:#1fa8b0;letter-spacing:.08em;text-transform:uppercase;flex:1">Áreas (<xhtml:span id="visCount">${allItems.length}</xhtml:span>/${allItems.length})</xhtml:div>
+      <xhtml:div onclick="setAll(true)" style="${btn};color:#1fa8b0;border:1px solid #1fa8b0">Prender todas</xhtml:div>
+      <xhtml:div onclick="setAll(false)" style="${btn};color:#5a6a6b;border:1px solid #c8d4d5">Apagar todas</xhtml:div>
+      ${nTexts?`<xhtml:div id="txtBtn" onclick="toggleTexts()" style="${btn};color:#5a6a6b;border:1px solid #c8d4d5">Ocultar textos</xhtml:div>`:''}
+    </xhtml:div>
+    <xhtml:div style="font-size:8.5px;color:#8a9a9b">El número de cada área es el mismo que en el Excel. Clic en un área de la lista para prenderla o apagarla en el plano.</xhtml:div>
+    <xhtml:div id="areaList" style="flex:1;overflow-y:auto;min-height:0">${listItems}</xhtml:div>
+  </xhtml:div>
+</foreignObject>
+<foreignObject id="tip-fo" x="0" y="0" width="250" height="360" style="display:none;pointer-events:none">
+  <xhtml:div xmlns="http://www.w3.org/1999/xhtml" id="tip-content" style="padding:8px 10px;font-size:10px;font-family:sans-serif;line-height:1.6;color:#1a1a1a;background:#fff;border:1.5px solid #d8eef0;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.15);width:210px"></xhtml:div>
+</foreignObject>
+<script>//<![CDATA[
+var areas=${areasJSON};
+var floorAreas=${floorAreaIdx};
+var sc=1,ox=0,oy=0;
+var zg=document.getElementById('zoom-group');
+function applyTransform(){zg.setAttribute('transform','translate('+ox+','+oy+') scale('+sc+')');}
+function zoomAt(cx,cy,f){ox=cx-(cx-ox)*f;oy=cy-(cy-oy)*f;sc*=f;applyTransform();}
+function resetZoom(){sc=1;ox=0;oy=0;applyTransform();}
+function showFloor(fi){
+  for(var i=0;i<floorAreas.length;i++){
+    var on=i===fi;
+    var g=document.getElementById('floor-'+i);if(g)g.style.display=on?'':'none';
+    var l=document.getElementById('flist-'+i);if(l)l.style.display=on?'':'none';
+    var r=document.getElementById('ftab-r-'+i);if(r)r.setAttribute('fill',on?'#1fa8b0':'#fff');
+    var t=document.getElementById('ftab-t-'+i);if(t)t.setAttribute('fill',on?'#fff':'#1fa8b0');
+  }
+  resetZoom();
+}
+document.getElementById('mapG').addEventListener('wheel',function(e){e.preventDefault();var r=document.querySelector('svg').getBoundingClientRect();var k=${W}/r.width;var cx=(e.clientX-r.left)*k,cy=(e.clientY-r.top)*k;var d=e.deltaY;if(e.deltaMode===1)d*=30;if(e.deltaMode===2)d*=300;zoomAt(cx,cy,Math.pow(0.9985,d));},{passive:false});
+var dragging=false,sx2,sy2,sox,soy;
+document.getElementById('mapG').addEventListener('mousedown',function(e){dragging=true;sx2=e.clientX;sy2=e.clientY;sox=ox;soy=oy;});
+document.addEventListener('mousemove',function(e){if(!dragging)return;ox=sox+(e.clientX-sx2);oy=soy+(e.clientY-sy2);applyTransform();});
+document.addEventListener('mouseup',function(){dragging=false;});
+var tipFo=document.getElementById('tip-fo');
+var tipContent=document.getElementById('tip-content');
+document.querySelectorAll('.area-poly').forEach(function(el){
+  el.addEventListener('mouseover',function(e){
+    var a=areas[+this.getAttribute('data-idx')];
+    var h='<b style="color:'+a.color+';font-size:11px">'+a.n+' · '+a.title+'</b><span style="color:#5a6a6b;font-size:9px"> — '+a.totalArea+' m²</span>';
+    if(a.desc)h+='<div style="margin-top:3px;padding-top:3px;border-top:1px solid #e8f0f1;color:#3a4a4b">'+a.desc.replace(/\\n/g,'<br/>')+'</div>';
+    tipContent.innerHTML=h;tipFo.style.display='';moveTip(e);
+  });
+  el.addEventListener('mousemove',moveTip);
+  el.addEventListener('mouseout',function(){tipFo.style.display='none';});
+});
+function moveTip(e){
+  var svg=document.querySelector('svg');var r=svg.getBoundingClientRect();
+  var x=e.clientX-r.left+14,y=e.clientY-r.top+14;
+  if(x+240>r.width)x=e.clientX-r.left-250;
+  tipFo.setAttribute('x',x);tipFo.setAttribute('y',y);
+}
+var hidden={};
+function setVisible(idx,vis){
+  hidden[idx]=!vis;
+  var p=document.getElementById('area-'+idx),lb=document.getElementById('lbl-'+idx),chk=document.getElementById('chk-'+idx),li=document.getElementById('li-'+idx);
+  if(p)p.style.display=vis?'':'none';
+  if(lb)lb.style.display=vis?'':'none';
+  if(chk){chk.style.background=vis?areas[idx].color:'#fff';chk.textContent=vis?'✓':'';}
+  if(li)li.style.opacity=vis?'1':'0.45';
+  var n=0;for(var i=0;i<areas.length;i++)if(!hidden[i])n++;
+  document.getElementById('visCount').textContent=n;
+}
+function toggleArea(idx){setVisible(idx,!!hidden[idx]);}
+function setAll(vis){for(var i=0;i<areas.length;i++)setVisible(i,vis);}
+var textsOn=true;
+function toggleTexts(){
+  textsOn=!textsOn;
+  document.querySelectorAll('.free-txt').forEach(function(g){g.style.display=textsOn?'':'none';});
+  var b=document.getElementById('txtBtn');if(b)b.textContent=textsOn?'Ocultar textos':'Mostrar textos';
+}
+function hl(idx,on){
+  var el=document.getElementById('area-'+idx);
+  if(el){el.setAttribute('stroke-width',on?'4':'2');el.setAttribute('fill-opacity',on?'0.45':'0.25');}
+}
+//]]><\/script>
+</svg>`;
+
+  const fname=(currentSuc?currentSuc.code:'plano')+'_marcado_libre.svg';
+  downloadBlob(new Blob([svgContent],{type:'image/svg+xml'}),fname);
+  toast('Plano exportado: '+fname,'success');
+}
+
+async function exportLibreXLSX(){
+  if(!checkBeforeExport()) return;
+  const data=await collectLibreData();
+  if(!data) return;
+  if(!data.length){toast('No hay nada marcado para exportar todavía.','info');return;}
+  let ExcelJS;
+  try{ExcelJS=await loadExcelJS();}
+  catch(e){toast('No se pudo generar el Excel ('+e.message+'). Revisá la conexión y probá de nuevo.','error');return;}
+  toast('Generando el Excel con los planos…','info');
+
+  const suc=currentSuc?currentSuc.code:'';
+  const sucName=currentSuc?currentSuc.name:'';
+  const fecha=new Date().toLocaleDateString('es-AR');
+  const wb=new ExcelJS.Workbook();
+  wb.creator='OCASA · Marcado libre';
+  wb.created=new Date();
+  const used=new Set(['ÁREAS','TEXTOS']);
+  const HEAD_FILL={type:'pattern',pattern:'solid',fgColor:{argb:'FF002060'}};
+  const HEAD_FONT={bold:true,color:{argb:'FFFFFFFF'}};
+  const thin={style:'thin',color:{argb:'FFD0D7DE'}};
+  const BORDER={top:thin,left:thin,bottom:thin,right:thin};
+  const page={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9};
+
+  // ── Hoja Áreas: una fila por área, todos los pisos ──
+  const wa=wb.addWorksheet('Áreas',{views:[{state:'frozen',ySplit:1}],pageSetup:page});
+  wa.columns=[{header:'Sucursal',width:10},{header:'Piso',width:16},{header:'N°',width:6},{header:'Título',width:32},{header:'Descripción',width:50},{header:'Mts2',width:11},{header:'Color',width:11}];
+  wa.getRow(1).eachCell(c=>{c.fill=HEAD_FILL;c.font=HEAD_FONT;c.alignment={vertical:'middle'};});
+  data.forEach(fd=>fd.items.forEach(({a,n})=>{
+    const row=wa.addRow([suc,floorLabel(fd),n,a.title,a.desc||'',+(a.totalArea||0).toFixed(1),a.color.toUpperCase()]);
+    row.getCell(3).fill={type:'pattern',pattern:'solid',fgColor:{argb:tintARGB(a.color,0.55)}};
+    row.getCell(3).font={bold:true};row.getCell(3).alignment={horizontal:'center',vertical:'top'};
+    row.getCell(5).alignment={wrapText:true,vertical:'top'};
+    row.getCell(6).numFmt='0.0';
+    row.getCell(7).fill={type:'pattern',pattern:'solid',fgColor:{argb:argb(a.color)}};
+    row.getCell(7).font={color:{argb:'FFFFFFFF'},bold:true};
+    [1,2,4].forEach(i=>row.getCell(i).alignment={vertical:'top'});
+  }));
+  if(wa.rowCount>1){
+    const tr=wa.addRow(['','','','','Total',+data.reduce((s,fd)=>s+fd.items.reduce((t,it)=>t+(it.a.totalArea||0),0),0).toFixed(1),'']);
+    tr.getCell(5).font={bold:true};tr.getCell(5).alignment={horizontal:'right'};
+    tr.getCell(6).font={bold:true};tr.getCell(6).numFmt='0.0';
+  }
+  wa.autoFilter={from:'A1',to:'G1'};
+
+  // ── Hoja Textos (solo si hay) ──
+  if(data.some(fd=>fd.texts.length)){
+    const wt=wb.addWorksheet('Textos',{views:[{state:'frozen',ySplit:1}],pageSetup:page});
+    wt.columns=[{header:'Sucursal',width:10},{header:'Piso',width:16},{header:'Texto',width:40},{header:'X (m)',width:10},{header:'Y (m)',width:10},{header:'Color',width:11}];
+    wt.getRow(1).eachCell(c=>{c.fill=HEAD_FILL;c.font=HEAD_FONT;c.alignment={vertical:'middle'};});
+    data.forEach(fd=>fd.texts.forEach(({t})=>{
+      const bb=fd.dxf.bbox;
+      const row=wt.addRow([suc,floorLabel(fd),t.text,+(t.x-bb.min_x).toFixed(1),+(t.y-bb.min_y).toFixed(1),t.color.toUpperCase()]);
+      row.getCell(4).numFmt='0.0';row.getCell(5).numFmt='0.0';
+      row.getCell(6).fill={type:'pattern',pattern:'solid',fgColor:{argb:argb(t.color)}};
+      row.getCell(6).font={color:{argb:'FFFFFFFF'},bold:true};
+    }));
+    wt.autoFilter={from:'A1',to:'F1'};
+  }
+
+  // ── Una hoja por piso: tabla de referencia + plano marcado ──
+  for(const fd of data){
+    const fname=floorLabel(fd);
+    const sh=wb.addWorksheet(sheetName(fname,used),{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,paperSize:9}});
+    sh.columns=[{width:6},{width:30},{width:40},{width:11},{width:3}];
+    sh.getCell('A1').value=`${suc}${sucName?' — '+sucName:''} · ${fname}`;
+    sh.getCell('A1').font={bold:true,size:14,color:{argb:'FF002060'}};
+    const fTot=fd.items.reduce((s,it)=>s+(it.a.totalArea||0),0);
+    sh.getCell('A2').value=`Marcado libre · exportado el ${fecha} · ${fd.items.length} área${fd.items.length===1?'':'s'} · ${fTot.toFixed(1).replace('.',',')} m²${fd.texts.length?` · ${fd.texts.length} texto${fd.texts.length===1?'':'s'}`:''}`;
+    sh.getCell('A2').font={color:{argb:'FF5A6A6B'}};
+    const hr=sh.getRow(4);
+    ['N°','Título','Descripción','Mts2'].forEach((t,i)=>{const c=hr.getCell(i+1);c.value=t;c.fill=HEAD_FILL;c.font=HEAD_FONT;c.border=BORDER;c.alignment={vertical:'middle'};});
+    let r=5;
+    fd.items.forEach(({a,n})=>{
+      const row=sh.getRow(r++);
+      row.values=[n,a.title,a.desc||'',+(a.totalArea||0).toFixed(1)];
+      row.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:tintARGB(a.color,0.45)}};
+      row.getCell(1).font={bold:true};
+      row.getCell(1).alignment={horizontal:'center',vertical:'top'};
+      row.getCell(2).alignment={wrapText:true,vertical:'top'};
+      row.getCell(3).alignment={wrapText:true,vertical:'top'};
+      row.getCell(4).numFmt='0.0';row.getCell(4).alignment={vertical:'top'};
+      for(let i=1;i<=4;i++) row.getCell(i).border=BORDER;
+    });
+    if(fd.items.length){
+      const tr=sh.getRow(r++);
+      tr.getCell(3).value='Total';tr.getCell(3).font={bold:true};tr.getCell(3).alignment={horizontal:'right'};
+      tr.getCell(4).value=+fTot.toFixed(1);tr.getCell(4).numFmt='0.0';tr.getCell(4).font={bold:true};
+    }
+    if(fd.texts.length){
+      r++;
+      const th=sh.getRow(r++);
+      const c=th.getCell(2);c.value='Textos en el plano';c.font={bold:true,color:{argb:'FF002060'}};
+      fd.texts.forEach(({t})=>{const row=sh.getRow(r++);row.getCell(2).value=t.text;row.getCell(2).font={color:{argb:argb(t.color)},bold:true};});
+    }
+
+    const bb=fd.dxf.bbox;
+    const ar=(bb.max_y-bb.min_y||1)/(bb.max_x-bb.min_x||1);
+    const LONG=2600;
+    const pw=ar<=1?LONG:Math.round(LONG/ar),ph=ar<=1?Math.round(LONG*ar):LONG;
+    const PW=Math.max(600,pw),PH=Math.max(400,ph);
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}"><rect width="${PW}" height="${PH}" fill="#fff"/>${libreMarkup(fd.dxf,fd,{x:0,y:0,w:PW,h:PH},{pad:40,lineW:1.6,areaW:4,fsMin:16,fsMax:44,textFs:26})}</svg>`;
+    let png;
+    try{png=await svgToPng(svg,PW,PH);}
+    catch(e){toast('No se pudo dibujar el plano de '+fname+' ('+e.message+').','error');return;}
+    const imgId=wb.addImage({base64:png,extension:'png'});
+    const dispW=1100,dispH=Math.round(dispW*PH/PW);
+    sh.addImage(imgId,{tl:{col:5,row:3},ext:{width:dispW,height:dispH}});
+  }
+
+  const fname='Marcado_'+(suc||'SUC')+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
   const buf=await wb.xlsx.writeBuffer();
   downloadBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname);
   toast('Excel exportado: '+fname,'success');
