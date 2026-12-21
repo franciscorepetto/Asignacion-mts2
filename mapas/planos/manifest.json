@@ -50,6 +50,9 @@
     { "id": "PB", "name": "Planta Baja", "file": "Neuquen Planta Baja.dxf", "piso": "PB" },
     { "id": "EP", "name": "Entrepiso", "file": "Neuquen entrepiso.dxf", "piso": "ENTREPISO" }
   ],
+  "PLO": [
+    { "id": "PLANTA", "name": "Planta", "file": "PLO/Planta.dxf", "piso": "PB" }
+  ],
   "PRA": [
     { "id": "LAYOUT", "name": "Layout", "file": "PRA-Layout OCASA.dxf", "piso": "GENERAL" }
   ],
