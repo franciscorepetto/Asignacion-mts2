@@ -1083,8 +1083,12 @@ async function doLogout(){
 // ── Planos estáticos desde la carpeta mapas/planos/ (ver manifest.json) ────
 // Forma simple de sumar un plano sin pasar por Supabase: se sube el .dxf a
 // mapas/planos/ vía GitHub y se agrega una línea en mapas/planos/manifest.json.
+// GitHub Pages manda cache-control: max-age=600, así que el navegador podía
+// seguir usando un manifest viejo hasta 10 minutos después de publicar un plano
+// nuevo. Con cache:'no-cache' siempre se consulta al servidor (si no cambió,
+// responde 304 y se usa la copia guardada, sin volver a bajarlo).
 function fetchManifest(){
-  return fetch('mapas/planos/manifest.json').then(r=>r.ok?r.json():null);
+  return fetch('mapas/planos/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);
 }
 async function loadManifestPlans(pending){
   try{
@@ -1581,7 +1585,7 @@ async function enterFloor(floor){
   btn.disabled=true;btn.textContent='Cargando plano…';
   try{
     const url=await getFloorUrl(floor);
-    const resp=await fetch(url);
+    const resp=await fetch(url,{cache:'no-cache'});
     if(!resp.ok) throw new Error('HTTP '+resp.status);
     DXF=parseDXF(await resp.text(),{fielAlCad:!!floor.fielAlCad});
   }catch(e){
@@ -1615,7 +1619,7 @@ async function switchFloor(floorId){
   if(!floor) return;
   try{
     const url=await getFloorUrl(floor);
-    const resp=await fetch(url);
+    const resp=await fetch(url,{cache:'no-cache'});
     if(!resp.ok) throw new Error('HTTP '+resp.status);
     DXF=parseDXF(await resp.text(),{fielAlCad:!!floor.fielAlCad});
   }catch(e){toast('No se pudo cargar el plano ('+e.message+'). Revisá la conexión y probá de nuevo.','error');return;}
