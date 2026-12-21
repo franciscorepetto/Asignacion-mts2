@@ -1714,15 +1714,15 @@ function snapToVertex(wx,wy){
 
 function render(){
   if(!DXF) return;
-  const bb=DXF.bbox;
+  const bb=DXF.bbox,sh=DXF.sheet||bb,M=2;
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  const[x1,y2]=toS(bb.min_x,bb.min_y),[x2,y1]=toS(bb.max_x,bb.max_y);
+  const[x1,y2]=toS(sh.min_x-M,sh.min_y-M),[x2,y1]=toS(sh.max_x+M,sh.max_y+M);
   ctx.fillStyle='#ffffff';ctx.fillRect(x1,y1,x2-x1,y2-y1);
   ctx.strokeStyle='#e8f5f6';ctx.lineWidth=0.5;
-  const gm=10,gx0=Math.ceil(bb.min_x/gm)*gm;
-  for(let gx=gx0;gx<=bb.max_x;gx+=gm){const[sx]=toS(gx,0);ctx.beginPath();ctx.moveTo(sx,y1);ctx.lineTo(sx,y2);ctx.stroke();}
-  const gy0=Math.ceil(bb.min_y/gm)*gm;
-  for(let gy=gy0;gy<=bb.max_y;gy+=gm){const[,sy]=toS(0,gy);ctx.beginPath();ctx.moveTo(x1,sy);ctx.lineTo(x2,sy);ctx.stroke();}
+  const gm=10,gx0=Math.ceil((sh.min_x-M)/gm)*gm;
+  for(let gx=gx0;gx<=sh.max_x+M;gx+=gm){const[sx]=toS(gx,0);ctx.beginPath();ctx.moveTo(sx,y1);ctx.lineTo(sx,y2);ctx.stroke();}
+  const gy0=Math.ceil((sh.min_y-M)/gm)*gm;
+  for(let gy=gy0;gy<=sh.max_y+M;gy+=gm){const[,sy]=toS(0,gy);ctx.beginPath();ctx.moveTo(x1,sy);ctx.lineTo(x2,sy);ctx.stroke();}
   // Las etiquetas de las áreas se dibujan al final, encima del plano, para que
   // las líneas del DXF no las tapen.
   const areaLabelDraws=[];
@@ -3054,6 +3054,11 @@ if(v==='LINE'){
   res.lines.forEach(l=>{bx0=Math.min(bx0,l.x1,l.x2);bx1=Math.max(bx1,l.x1,l.x2);by0=Math.min(by0,l.y1,l.y2);by1=Math.max(by1,l.y1,l.y2);});
   res.polys.forEach(p=>p.pts.forEach(([px,py])=>{bx0=Math.min(bx0,px);bx1=Math.max(bx1,px);by0=Math.min(by0,py);by1=Math.max(by1,py);}));
   res.bbox=extValid?{min_x:x0,max_x:x1,min_y:y0,max_y:y1}:(bx0<Infinity?{min_x:bx0,max_x:bx1,min_y:by0,max_y:by1}:{min_x:0,max_x:100,min_y:0,max_y:100});
+  // Hoja blanca: cubre el encuadre ($EXTMIN/$EXTMAX) y todo lo dibujado. En
+  // planos que abren con zoom sobre el sector OCASA (PLO, MDZ, EES), lo que
+  // queda afuera del encuadre (capa REFERENCIA) se veía sobre el fondo gris.
+  const bb=res.bbox;
+  res.sheet=bx0<Infinity?{min_x:Math.min(bb.min_x,bx0),max_x:Math.max(bb.max_x,bx1),min_y:Math.min(bb.min_y,by0),max_y:Math.max(bb.max_y,by1)}:bb;
   return res;
 }
 canvas.addEventListener('mouseleave',()=>document.getElementById('areaTooltip').style.display='none');
