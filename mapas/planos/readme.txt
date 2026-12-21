@@ -93,3 +93,15 @@ zoom ahí y no sobre la nave completa.
 Los planos de la nave vieja ("Mendoza Planta Baja Limpio.dxf" y "Mendoza
 Entrepiso Limpio.dxf") siguen en esta carpeta pero ya no están en
 manifest.json: esa nave dejó de usarse.
+
+PLO (Plaza Logística): PLO/Planta.dxf sale de "Plaza Logistica.dxf" (el
+original sigue en esta carpeta), lámina "LAYOUT CON CINTA MODIFICADA", en
+metros. La nave mide ~315 × 121 m (de x 249 a 565, de y 259 a 380). Queda con
+detalle la nave entera con su franja de docks y balancines: muros, columnas,
+divisiones, procesos, racks y largueros, Inhub / Pallets de Mercado Libre,
+cinta, salidas de emergencia y demarcaciones. Del exterior (playón, calles,
+cerco, garita y estacionamiento) quedan solo los contornos, en la capa
+"REFERENCIA" (gris claro, como guía). Se sacaron textos, cotas, rellenos,
+imágenes, camiones y camionetas (capa TRANSPORTE) y el marco de la lámina.
+Los bloques se desarmaron en líneas y los arcos y círculos en polilíneas.
+$EXTMIN/$EXTMAX encuadran solo la nave, para que la app abra con zoom ahí.
