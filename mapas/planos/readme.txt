@@ -105,3 +105,21 @@ cerco, garita y estacionamiento) quedan solo los contornos, en la capa
 imágenes, camiones y camionetas (capa TRANSPORTE) y el marco de la lámina.
 Los bloques se desarmaron en líneas y los arcos y círculos en polilíneas.
 $EXTMIN/$EXTMAX encuadran solo la nave, para que la app abra con zoom ahí.
+
+PLO, primer piso: PLO/Primer_Piso.dxf sale de "Plaza Primer Piso.dxf" (el
+original sigue en esta carpeta). Es el piso de oficinas, en metros: vestuarios,
+recepción y molinetes, oficinas, salas de reunión, pasarela, paso de conexión y
+el edificio de acceso. Quedan muros, columnas, puertas, ventanas, escaleras y
+sanitarios. Se sacaron textos, cotas, rellenos, niveles, la instalación de
+incendio (sprinklers, cañerías e hidrantes) y el dibujo de la chapa acanalada de
+la fachada. Sus coordenadas no coinciden con las de PLO/Planta.dxf.
+
+CDN (Centro Dist. Norte): CDN/Planta.dxf sale de "CBN.dxf" (el original sigue en
+esta carpeta), en metros. El original trae el predio completo; de OCASA es solo
+lo que está a la derecha de la franja sombreada en azul (x 706,2 a 729,1). Se
+cortó en x = 729,05: la franja azul y todo lo que está a su izquierda quedan
+afuera. Queda con detalle la nave (~92 × 140 m), los docks, la rampa, las
+oficinas y el anexo de vestuarios, con pallets, puestos de trabajo, cinta y
+demarcaciones. La máquina DWS quedó simplificada (solo líneas de más de 1,2 m).
+Las líneas de calle y cerco van en la capa "REFERENCIA". Se sacaron textos,
+cotas, rellenos, vehículos, flechas y la capa "1-NO SE CONSTRUYO".
