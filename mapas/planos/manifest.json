@@ -2,6 +2,9 @@
   "BHI": [
     { "id": "LIMPIO", "name": "Plano", "file": "BHI Limpio.dxf", "piso": "GENERAL" }
   ],
+  "CDN": [
+    { "id": "PLANTA", "name": "Planta", "file": "CDN/Planta.dxf", "piso": "PB" }
+  ],
   "CO2": [
     { "id": "LIMPIO1", "name": "Nave 1", "file": "Cordoba Circunvalacion Limpio.dxf", "piso": "NAVE 1" },
     { "id": "LIMPIO2", "name": "Nave 2", "file": "Cordoba Circunvalacion Limpio 2.dxf", "piso": "NAVE 2" }
@@ -51,7 +54,8 @@
     { "id": "EP", "name": "Entrepiso", "file": "Neuquen entrepiso.dxf", "piso": "ENTREPISO" }
   ],
   "PLO": [
-    { "id": "PLANTA", "name": "Planta", "file": "PLO/Planta.dxf", "piso": "PB" }
+    { "id": "PLANTA", "name": "Planta", "file": "PLO/Planta.dxf", "piso": "PB" },
+    { "id": "P1", "name": "Primer Piso", "file": "PLO/Primer_Piso.dxf", "piso": "1RO" }
   ],
   "PRA": [
     { "id": "LAYOUT", "name": "Layout", "file": "PRA-Layout OCASA.dxf", "piso": "GENERAL" }
