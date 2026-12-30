@@ -123,3 +123,13 @@ oficinas y el anexo de vestuarios, con pallets, puestos de trabajo, cinta y
 demarcaciones. La máquina DWS quedó simplificada (solo líneas de más de 1,2 m).
 Las líneas de calle y cerco van en la capa "REFERENCIA". Se sacaron textos,
 cotas, rellenos, vehículos, flechas y la capa "1-NO SE CONSTRUYO".
+
+CDN, primer piso: CDN/Primer_Piso.dxf sale de "CBN I - Detalle Oficinas PA -
+Modulo 7 (1).dxf" (el original sigue en esta carpeta). El original es un PDF
+convertido a CAD, sin escala: se pasó a metros con las cotas del propio dibujo
+(13,2633 unidades = 1 m) y se ubicó en las mismas coordenadas que
+CDN/Planta.dxf (coinciden columnas, fachadas y escaleras). Quedan oficinas,
+baños, sala de reuniones, hall, comedor, depósito, paso y escaleras. El sector
+con la cruz punteada es vacío sobre la sala de carga de baterías: no es
+superficie del piso. Los techos de chapa quedan como contorno en la capa
+"REFERENCIA". Se sacaron textos, cotas, niveles, rellenos y la chapa acanalada.

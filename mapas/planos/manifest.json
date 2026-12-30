@@ -3,7 +3,8 @@
     { "id": "LIMPIO", "name": "Plano", "file": "BHI Limpio.dxf", "piso": "GENERAL" }
   ],
   "CDN": [
-    { "id": "PLANTA", "name": "Planta", "file": "CDN/Planta.dxf", "piso": "PB" }
+    { "id": "PLANTA", "name": "Planta", "file": "CDN/Planta.dxf", "piso": "PB" },
+    { "id": "P1", "name": "Primer Piso", "file": "CDN/Primer_Piso.dxf", "piso": "1RO" }
   ],
   "CO2": [
     { "id": "LIMPIO1", "name": "Nave 1", "file": "Cordoba Circunvalacion Limpio.dxf", "piso": "NAVE 1" },
