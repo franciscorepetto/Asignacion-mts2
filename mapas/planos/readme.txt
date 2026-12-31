@@ -133,3 +133,7 @@ baños, sala de reuniones, hall, comedor, depósito, paso y escaleras. El sector
 con la cruz punteada es vacío sobre la sala de carga de baterías: no es
 superficie del piso. Los techos de chapa quedan como contorno en la capa
 "REFERENCIA". Se sacaron textos, cotas, niveles, rellenos y la chapa acanalada.
+
+Si un plano ya está en main y no aparece en la app: mirar la pestaña "Actions"
+de GitHub. La página se actualiza recién cuando termina "pages build and
+deployment"; si quedó en cola (queued), el sitio sigue con la versión anterior.
